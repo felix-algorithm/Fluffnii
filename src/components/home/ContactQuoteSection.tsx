@@ -197,7 +197,7 @@ function ContactQuoteSection({
 }: ContactQuoteSectionProps) {
   const isVi = lang === "vi";
   const { isReducedMotion } = useDeviceTier();
-  const { scrollToSection } = useSmoothScroll();
+  const { scrollTo, scrollToSection, refresh } = useSmoothScroll();
 
   const [nameValue, setNameValue] = useState("");
   const [speciesValue, setSpeciesValue] = useState("");
@@ -224,8 +224,12 @@ function ContactQuoteSection({
   const hydrationStartedRef = useRef(false);
   const onChangeSelectedPartsRef = useRef(onChangeSelectedParts);
   onChangeSelectedPartsRef.current = onChangeSelectedParts;
+  const scrollToRef = useRef(scrollTo);
+  scrollToRef.current = scrollTo;
   const scrollToSectionRef = useRef(scrollToSection);
   scrollToSectionRef.current = scrollToSection;
+  const refreshRef = useRef(refresh);
+  refreshRef.current = refresh;
   const isSubmittingRef = useRef(false);
   const startedAtRef = useRef<number>(Date.now());
   const nameInputRef = useRef<HTMLInputElement>(null);
@@ -238,10 +242,22 @@ function ContactQuoteSection({
 
   useEffect(() => {
     if (formState !== "sent" || !submittedSummary) return;
+    const rafId = window.requestAnimationFrame(() => {
+      refreshRef.current();
+      if (confirmBoxRef.current) {
+        scrollToRef.current(confirmBoxRef.current, {
+          offset: -128,
+          immediate: true,
+        });
+      }
+    });
     const timer = window.setTimeout(() => {
       fireSakugaSubmitSuccess(confirmBoxRef.current);
-    }, 90);
-    return () => window.clearTimeout(timer);
+    }, 110);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      window.clearTimeout(timer);
+    };
   }, [formState, submittedSummary]);
 
   useEffect(() => {
