@@ -43,41 +43,73 @@ export default function MagneticButton({
     const inner = innerRef.current;
     if (!el || !isInteractive) return;
 
-    const xTo = gsap.quickTo(el, "x", { duration: 0.45, ease: "power3.out" });
-    const yTo = gsap.quickTo(el, "y", { duration: 0.45, ease: "power3.out" });
-    const ixTo = inner
-      ? gsap.quickTo(inner, "x", { duration: 0.45, ease: "power3.out" })
-      : null;
-    const iyTo = inner
-      ? gsap.quickTo(inner, "y", { duration: 0.45, ease: "power3.out" })
-      : null;
+    type QuickToFn = gsap.QuickToFunc;
+    let xTo: QuickToFn | null = null;
+    let yTo: QuickToFn | null = null;
+    let ixTo: QuickToFn | null = null;
+    let iyTo: QuickToFn | null = null;
+    let cachedRect: DOMRect | null = null;
+    let isHovered = false;
+
+    const ensureTweens = () => {
+      if (xTo) return;
+      xTo = gsap.quickTo(el, "x", { duration: 0.45, ease: "power3.out" });
+      yTo = gsap.quickTo(el, "y", { duration: 0.45, ease: "power3.out" });
+      if (inner) {
+        ixTo = gsap.quickTo(inner, "x", { duration: 0.45, ease: "power3.out" });
+        iyTo = gsap.quickTo(inner, "y", { duration: 0.45, ease: "power3.out" });
+      }
+    };
+
+    const invalidateRect = () => {
+      if (isHovered) {
+        cachedRect = null;
+      }
+    };
+
+    const onPointerEnter = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse") return;
+      isHovered = true;
+      ensureTweens();
+      cachedRect = el.getBoundingClientRect();
+      window.addEventListener("scroll", invalidateRect, { passive: true });
+    };
 
     const onPointerMove = (e: PointerEvent) => {
       if (e.pointerType !== "mouse") return;
-      const rect = el.getBoundingClientRect();
-      if (!rect.width || !rect.height) return;
+      ensureTweens();
+      if (!cachedRect) {
+        cachedRect = el.getBoundingClientRect();
+      }
+      if (!cachedRect.width || !cachedRect.height) return;
 
-      const dx = e.clientX - (rect.left + rect.width / 2);
-      const dy = e.clientY - (rect.top + rect.height / 2);
+      const dx = e.clientX - (cachedRect.left + cachedRect.width / 2);
+      const dy = e.clientY - (cachedRect.top + cachedRect.height / 2);
 
-      xTo(dx * strength);
-      yTo(dy * strength);
+      xTo?.(dx * strength);
+      yTo?.(dy * strength);
       ixTo?.(dx * innerStrength);
       iyTo?.(dy * innerStrength);
     };
 
     const reset = () => {
-      xTo(0);
-      yTo(0);
+      isHovered = false;
+      cachedRect = null;
+      window.removeEventListener("scroll", invalidateRect);
+      xTo?.(0);
+      yTo?.(0);
       ixTo?.(0);
       iyTo?.(0);
     };
 
+    el.addEventListener("pointerenter", onPointerEnter);
     el.addEventListener("pointermove", onPointerMove);
     el.addEventListener("pointerleave", reset);
     el.addEventListener("pointercancel", reset);
 
     return () => {
+      window.removeEventListener("scroll", invalidateRect);
+      el.removeEventListener("pointerenter", onPointerEnter);
       el.removeEventListener("pointermove", onPointerMove);
       el.removeEventListener("pointerleave", reset);
       el.removeEventListener("pointercancel", reset);

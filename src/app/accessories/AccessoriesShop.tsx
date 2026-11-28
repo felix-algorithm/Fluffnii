@@ -35,6 +35,7 @@ import MagneticButton from "@/components/motion/MagneticButton";
 import { useLang, type Lang } from "@/components/LanguageProvider";
 import { useSmoothScroll } from "@/lib/smoothScroll";
 import { isModifiedClick } from "@/lib/sectionScroll";
+import { fireSakugaAdd, fireSakugaCopy } from "@/lib/sakuga";
 import { cn } from "@/lib/cn";
 import {
   ACCESSORIES_COPY,
@@ -391,8 +392,11 @@ function AccessoryCard({
         ) : (
           <motion.button
             type="button"
-            whileTap={{ scale: 0.98 }}
-            onClick={() => onQtyChange(item.id, 1)}
+            whileTap={{ scaleX: 1.04, scaleY: 0.94 }}
+            onClick={(e) => {
+              fireSakugaAdd(e.currentTarget);
+              onQtyChange(item.id, 1);
+            }}
             className="w-full min-h-11 rounded-full border px-4 py-2.5 font-sans text-sm font-medium transition-colors inline-flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 border-ink/20 bg-cream hover:bg-ink hover:text-cream hover:border-ink text-ink focus-visible:ring-ink focus-visible:ring-offset-cream dark:border-cream/20 dark:bg-night-elevated dark:hover:bg-butter dark:hover:text-ink dark:hover:border-butter dark:text-cream dark:focus-visible:ring-butter dark:focus-visible:ring-offset-night-surface"
           >
             <Plus className="w-4 h-4" />
@@ -641,9 +645,10 @@ export default function AccessoriesShop() {
     });
   };
 
-  const handleCopyDiscord = async () => {
+  const handleCopyDiscord = async (triggerEl?: HTMLElement | null) => {
     const ok = await writeToClipboard("crosstalk_f");
     if (ok) {
+      fireSakugaCopy(triggerEl ?? null, true);
       setClipboardFallback(null);
       setCopiedDiscord(true);
       window.setTimeout(() => setCopiedDiscord(false), 1800);
@@ -653,10 +658,14 @@ export default function AccessoriesShop() {
     setClipboardFallback({ source: "discord", text: "crosstalk_f" });
   };
 
-  const handleCopyList = async (source: "estimator" | "contact") => {
+  const handleCopyList = async (
+    source: "estimator" | "contact",
+    triggerEl?: HTMLElement | null
+  ) => {
     if (!dmSummaryText) return;
     const ok = await writeToClipboard(dmSummaryText);
     if (ok) {
+      fireSakugaCopy(triggerEl ?? null, source === "contact");
       setClipboardFallback(null);
       setCopiedList(true);
       window.setTimeout(() => setCopiedList(false), 2000);
@@ -1053,8 +1062,8 @@ export default function AccessoriesShop() {
                       <div className="flex flex-wrap items-center gap-2 shrink-0">
                         <button
                           type="button"
-                          onClick={() => handleCopyList("contact")}
-                          className="theme-butter-card min-h-10 inline-flex items-center gap-2 rounded-full bg-butter hover:bg-cream text-ink px-4 py-2 font-mono text-[11px] font-bold uppercase tracking-wider transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter focus-visible:ring-offset-2 focus-visible:ring-offset-ink"
+                          onClick={(e) => handleCopyList("contact", e.currentTarget)}
+                          className="theme-butter-card min-h-10 inline-flex items-center gap-2 rounded-full bg-butter hover:bg-cream text-ink px-4 py-2 font-mono text-[11px] font-bold uppercase tracking-wider transition-colors cursor-pointer active:scale-x-[1.04] active:scale-y-[0.94] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter focus-visible:ring-offset-2 focus-visible:ring-offset-ink"
                         >
                           {copiedList ? (
                             <>
@@ -1107,7 +1116,7 @@ export default function AccessoriesShop() {
                         <motion.button
                           key={contact.label}
                           type="button"
-                          onClick={handleCopyDiscord}
+                          onClick={(e) => handleCopyDiscord(e.currentTarget)}
                           whileHover={{ y: -2 }}
                           whileTap={{ scale: 0.99 }}
                           transition={{ duration: 0.25, ease: EASE }}

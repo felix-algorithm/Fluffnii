@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Script from "next/script";
 import { LanguageProvider } from "@/components/LanguageProvider";
 import { SmoothScrollProvider } from "@/lib/smoothScroll";
 import PageTransitionShell from "@/components/motion/PageTransitionShell";
@@ -76,6 +77,7 @@ export default function RootLayout({
             </PageTransitionShell>
           </SmoothScrollProvider>
         </LanguageProvider>
+        <Script src="/sakuga-core.js" strategy="afterInteractive" />
       </body>
     </html>
   );

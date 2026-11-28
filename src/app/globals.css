@@ -346,6 +346,15 @@
     mask-image: radial-gradient(ellipse 74% 58% at 50% 48%, #000 22%, transparent 82%);
   }
 
+  .studio-curtain-grid-unmasked {
+    background-image:
+      linear-gradient(180deg, rgba(20, 35, 59, 0.45) 0%, transparent 10%, transparent 88%, #0b0f17 100%),
+      linear-gradient(rgb(var(--studio-grid-rgb) / var(--studio-grid-alpha)) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(var(--studio-grid-rgb) / var(--studio-grid-alpha)) 1px, transparent 1px);
+    background-size: 100% 100%, 56px 56px, 56px 56px;
+    background-repeat: no-repeat, repeat, repeat;
+  }
+
   .studio-ledger-bg {
     background-image: repeating-linear-gradient(
       to bottom,
@@ -363,15 +372,25 @@
   }
 
   .studio-curtain-arch {
+    position: relative;
     border-top-left-radius: clamp(32px, 4.5vw, 68px);
     border-top-right-radius: clamp(32px, 4.5vw, 68px);
     background:
       radial-gradient(62% 32% at 50% 5%, var(--studio-curtain-glow), transparent 72%),
       radial-gradient(48% 28% at 50% 56%, rgba(30, 53, 87, 0.44), transparent 76%),
       linear-gradient(180deg, #1e3557 0%, #14233b 28%, #111622 62%, #0b0f17 100%);
-    box-shadow:
-      0 -26px 84px -22px rgba(30, 53, 87, 0.48),
-      inset 0 1.5px 0 var(--studio-curtain-rim);
+    box-shadow: inset 0 1.5px 0 var(--studio-curtain-rim);
+  }
+
+  .studio-curtain-arch::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 160px;
+    border-top-left-radius: inherit;
+    border-top-right-radius: inherit;
+    box-shadow: 0 -26px 84px -22px rgba(30, 53, 87, 0.48);
+    pointer-events: none;
   }
 
   .section-shell {
@@ -396,6 +415,11 @@
 
 #contact input,
 #contact textarea {
+  color-scheme: light;
+}
+
+html[data-theme="dark"] #contact input,
+html[data-theme="dark"] #contact textarea {
   color-scheme: dark;
 }
 
@@ -407,11 +431,11 @@
 #contact textarea:-webkit-autofill:hover,
 #contact textarea:-webkit-autofill:focus,
 #contact textarea:-webkit-autofill:active {
-  -webkit-text-fill-color: #f5f8fc !important;
-  -webkit-box-shadow: 0 0 0 1000px #232833 inset !important;
-  box-shadow: 0 0 0 1000px #232833 inset !important;
-  background-color: #232833 !important;
-  caret-color: #f5f8fc !important;
+  -webkit-text-fill-color: #1d1a4a !important;
+  -webkit-box-shadow: 0 0 0 1000px #ffffff inset !important;
+  box-shadow: 0 0 0 1000px #ffffff inset !important;
+  background-color: #ffffff !important;
+  caret-color: #1d1a4a !important;
   transition: background-color 9999s ease-in-out 0s, color 9999s ease-in-out 0s !important;
 }
 
@@ -421,10 +445,39 @@
 #contact textarea:autofill,
 #contact textarea:autofill:hover,
 #contact textarea:autofill:focus {
+  -webkit-text-fill-color: #1d1a4a !important;
+  background-color: #ffffff !important;
+  color: #1d1a4a !important;
+  box-shadow: 0 0 0 1000px #ffffff inset !important;
+  caret-color: #1d1a4a !important;
+}
+
+html[data-theme="dark"] #contact input:-webkit-autofill,
+html[data-theme="dark"] #contact input:-webkit-autofill:hover,
+html[data-theme="dark"] #contact input:-webkit-autofill:focus,
+html[data-theme="dark"] #contact input:-webkit-autofill:active,
+html[data-theme="dark"] #contact textarea:-webkit-autofill,
+html[data-theme="dark"] #contact textarea:-webkit-autofill:hover,
+html[data-theme="dark"] #contact textarea:-webkit-autofill:focus,
+html[data-theme="dark"] #contact textarea:-webkit-autofill:active {
   -webkit-text-fill-color: #f5f8fc !important;
-  background-color: #232833 !important;
+  -webkit-box-shadow: 0 0 0 1000px #161433 inset !important;
+  box-shadow: 0 0 0 1000px #161433 inset !important;
+  background-color: #161433 !important;
+  caret-color: #f5f8fc !important;
+  transition: background-color 9999s ease-in-out 0s, color 9999s ease-in-out 0s !important;
+}
+
+html[data-theme="dark"] #contact input:autofill,
+html[data-theme="dark"] #contact input:autofill:hover,
+html[data-theme="dark"] #contact input:autofill:focus,
+html[data-theme="dark"] #contact textarea:autofill,
+html[data-theme="dark"] #contact textarea:autofill:hover,
+html[data-theme="dark"] #contact textarea:autofill:focus {
+  -webkit-text-fill-color: #f5f8fc !important;
+  background-color: #161433 !important;
   color: #f5f8fc !important;
-  box-shadow: 0 0 0 1000px #232833 inset !important;
+  box-shadow: 0 0 0 1000px #161433 inset !important;
   caret-color: #f5f8fc !important;
 }
 

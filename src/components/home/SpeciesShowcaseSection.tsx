@@ -14,6 +14,7 @@ import ScrollWordReveal from "@/components/motion/ScrollWordReveal";
 import type { Lang } from "@/components/LanguageProvider";
 import type { HomeLocaleCopy } from "@/lib/homeCopy";
 import { useDeviceTier } from "@/lib/deviceTier";
+import { fireSakugaTabSwitch } from "@/lib/sakuga";
 import { cn } from "@/lib/cn";
 
 export interface SpeciesShowcaseSectionProps {
@@ -250,10 +251,13 @@ function WhyStageFrame({
               <button
                 key={it.mot}
                 type="button"
-                onClick={() => onSelectSlide(i)}
+                onClick={(e) => {
+                  fireSakugaTabSwitch(e.currentTarget, true);
+                  onSelectSlide(i);
+                }}
                 aria-pressed={isSelected}
                 className={cn(
-                  "px-3.5 py-1.5 rounded-full border backdrop-blur-[8px] font-mono text-[11px] tracking-wider uppercase transition-colors duration-300 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter focus-visible:ring-offset-2 focus-visible:ring-offset-ink",
+                  "px-3.5 py-1.5 rounded-full border backdrop-blur-[8px] font-mono text-[11px] tracking-wider uppercase transition-[colors,transform] duration-200 cursor-pointer active:scale-x-[1.06] active:scale-y-[0.92] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter focus-visible:ring-offset-2 focus-visible:ring-offset-ink",
                   isSelected
                     ? "border-butter bg-butter/[0.16] text-butter"
                     : "border-cream/[0.28] bg-ink/50 text-cream/75 hover:border-cream/55 hover:text-cream"
@@ -571,14 +575,15 @@ function SpeciesShowcaseSection({
                   <button
                     key={card.num}
                     type="button"
-                    onClick={() =>
-                      setLockedFanIdx((prev) => (prev === i ? null : i))
-                    }
+                    onClick={(e) => {
+                      fireSakugaTabSwitch(e.currentTarget, false);
+                      setLockedFanIdx((prev) => (prev === i ? null : i));
+                    }}
                     onMouseEnter={() => setHoveredFanIdx(i)}
                     onMouseLeave={() => setHoveredFanIdx(null)}
                     aria-pressed={lockedFanIdx === i}
                     className={cn(
-                      "px-3.5 py-1.5 rounded-full border font-mono text-[11px] uppercase tracking-eyebrow transition-colors cursor-pointer focus-ring",
+                      "px-3.5 py-1.5 rounded-full border font-mono text-[11px] uppercase tracking-eyebrow transition-[colors,transform] duration-200 cursor-pointer active:scale-x-[1.06] active:scale-y-[0.92] focus-ring",
                       isSelected
                         ? "theme-butter-card bg-butter text-ink border-ink/20"
                         : "bg-surface/80 text-fg/80 border-fg/15 hover:bg-surface"
@@ -599,10 +604,13 @@ function SpeciesShowcaseSection({
                   <button
                     key={card.num}
                     type="button"
-                    onClick={() => scrollToMobileCard(i)}
+                    onClick={(e) => {
+                      fireSakugaTabSwitch(e.currentTarget, false);
+                      scrollToMobileCard(i);
+                    }}
                     aria-pressed={isActive}
                     className={cn(
-                      "px-3 py-1.5 rounded-full border font-mono text-[11px] uppercase tracking-eyebrow transition-colors cursor-pointer focus-ring",
+                      "px-3 py-1.5 rounded-full border font-mono text-[11px] uppercase tracking-eyebrow transition-[colors,transform] duration-200 cursor-pointer active:scale-x-[1.06] active:scale-y-[0.92] focus-ring",
                       isActive
                         ? "theme-butter-card bg-butter text-ink border-ink/20"
                         : "bg-surface/85 text-fg/80 border-fg/15"

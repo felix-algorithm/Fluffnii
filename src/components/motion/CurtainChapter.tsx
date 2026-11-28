@@ -57,62 +57,43 @@ export default function CurtainChapter({
   const curtainRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (useStaticFallback) return;
+    if (useStaticFallback || !underlay) return;
     const root = rootRef.current;
     const curtain = curtainRef.current;
     if (!root || !curtain) return;
 
     const ctx = gsap.context(() => {
-      if (underlay) {
-        const tl = gsap.timeline({
-          scrollTrigger: {
-            trigger: root,
-            start: "top top",
-            end: "bottom bottom",
-            scrub: 0.9,
-            invalidateOnRefresh: true,
-          },
-        });
+      const tl = gsap.timeline({
+        scrollTrigger: {
+          trigger: root,
+          start: "top top",
+          end: "bottom bottom",
+          scrub: 0.9,
+          invalidateOnRefresh: true,
+        },
+      });
 
-        tl.fromTo(
-          curtain,
-          { yPercent: 102 },
-          { yPercent: 0, ease: "none" },
-          0
-        );
+      tl.fromTo(
+        curtain,
+        { yPercent: 102 },
+        { yPercent: 0, ease: "none" },
+        0
+      );
 
-        if (underlayRef.current) {
-          tl.to(
-            underlayRef.current,
-            { opacity: 0.24, scale: 0.97, ease: "none" },
-            0.15
-          );
-        }
-      } else {
-        gsap.fromTo(
-          curtain,
-          { y: 56, opacity: 0.92 },
-          {
-            y: 0,
-            opacity: 1,
-            duration: 0.95,
-            ease: "power3.out",
-            clearProps: "transform,willChange",
-            onComplete: () => {
-              gsap.set(curtain, { clearProps: "transform,willChange" });
-            },
-            scrollTrigger: {
-              trigger: root,
-              start: "top 86%",
-              once: true,
-            },
-          }
+      if (underlayRef.current) {
+        tl.to(
+          underlayRef.current,
+          { opacity: 0.24, scale: 0.97, ease: "none" },
+          0.15
         );
       }
     }, rootRef);
 
     return () => ctx.revert();
   }, [useStaticFallback, underlay]);
+
+  const gridClassName =
+    tone === "espresso" ? "studio-curtain-grid-unmasked" : "studio-grid-bg";
 
   if (useStaticFallback) {
     return (
@@ -124,16 +105,14 @@ export default function CurtainChapter({
         {underlay && (
           <div className="relative w-full py-16 md:py-24">{underlay}</div>
         )}
-        <div
-          className={cn(
-            "relative w-full overflow-hidden py-16 md:py-24",
-            TONE_CLASSES[tone]
-          )}
-        >
+        <div className={cn("relative w-full py-16 md:py-24", TONE_CLASSES[tone])}>
           {showGrid && (
             <span
               aria-hidden="true"
-              className="studio-grid-bg absolute inset-0 pointer-events-none"
+              className={cn(
+                gridClassName,
+                "absolute inset-0 rounded-[inherit] overflow-hidden pointer-events-none"
+              )}
             />
           )}
           <div className="relative z-10">{children}</div>
@@ -168,7 +147,10 @@ export default function CurtainChapter({
             {showGrid && (
               <span
                 aria-hidden="true"
-                className="studio-grid-bg absolute inset-0 pointer-events-none"
+                className={cn(
+                  gridClassName,
+                  "absolute inset-0 rounded-[inherit] overflow-hidden pointer-events-none"
+                )}
               />
             )}
             <div className="relative z-10 w-full">{children}</div>
@@ -180,22 +162,18 @@ export default function CurtainChapter({
 
   return (
     <section
-      ref={rootRef}
       id={id}
       aria-label={ariaLabel}
       className={cn("relative w-full overflow-x-clip", className)}
     >
-      <div
-        ref={curtainRef}
-        className={cn(
-          "relative w-full overflow-hidden py-16 md:py-24",
-          TONE_CLASSES[tone]
-        )}
-      >
+      <div className={cn("relative w-full py-16 md:py-24", TONE_CLASSES[tone])}>
         {showGrid && (
           <span
             aria-hidden="true"
-            className="studio-grid-bg absolute inset-0 pointer-events-none"
+            className={cn(
+              gridClassName,
+              "absolute inset-0 rounded-[inherit] overflow-hidden pointer-events-none"
+            )}
           />
         )}
         <div className="relative z-10">{children}</div>

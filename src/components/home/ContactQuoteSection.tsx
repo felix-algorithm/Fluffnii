@@ -19,6 +19,11 @@ import {
   type HomeLocaleCopy,
 } from "@/lib/homeCopy";
 import { clearUrlHash } from "@/lib/sectionScroll";
+import {
+  fireSakugaCheckbox,
+  fireSakugaCopy,
+  fireSakugaSubmitSuccess,
+} from "@/lib/sakuga";
 import type { Lang } from "@/components/LanguageProvider";
 import { cn } from "@/lib/cn";
 
@@ -44,9 +49,9 @@ const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 const VIEWPORT = { once: true, amount: 0.15 } as const;
 
 const CONTACT_EYEBROW_CLASS =
-  "font-mono text-[11px] md:text-xs desktop:text-[13px] uppercase tracking-eyebrow text-cream/75";
+  "font-mono text-[11px] md:text-xs desktop:text-[13px] uppercase tracking-eyebrow text-fg/65 dark:text-cream/75";
 const FORM_LABEL_CLASS =
-  "font-mono text-[11px] md:text-xs desktop:text-[13px] uppercase tracking-eyebrow text-cream/80";
+  "font-mono text-[11px] md:text-xs desktop:text-[13px] uppercase tracking-eyebrow text-fg/75 dark:text-cream/80";
 
 declare global {
   interface Window {
@@ -229,6 +234,15 @@ function ContactQuoteSection({
   const refLinkInputRef = useRef<HTMLInputElement>(null);
   const notesInputRef = useRef<HTMLTextAreaElement>(null);
   const partsGroupRef = useRef<HTMLDivElement>(null);
+  const confirmBoxRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (formState !== "sent" || !submittedSummary) return;
+    const timer = window.setTimeout(() => {
+      fireSakugaSubmitSuccess(confirmBoxRef.current);
+    }, 90);
+    return () => window.clearTimeout(timer);
+  }, [formState, submittedSummary]);
 
   useEffect(() => {
     if (!HAS_RECAPTCHA_SITE_KEY || typeof window === "undefined") return;
@@ -559,7 +573,7 @@ function ContactQuoteSection({
   return (
     <section
       id="contact"
-      className="scroll-mt-24 w-full bg-ink text-cream py-24 md:py-[140px] px-5 md:px-14 dark:border-t dark:border-cream/[0.12]"
+      className="scroll-mt-24 w-full bg-canvas text-fg border-t border-hairline/[0.12] dark:bg-ink dark:text-cream dark:border-cream/[0.12] py-24 md:py-[140px] px-5 md:px-14"
     >
       <div className="max-w-[1328px] mx-auto">
         <motion.div
@@ -577,7 +591,7 @@ function ContactQuoteSection({
           text={copy.contactTitle}
           as="h2"
           className={cn(
-            "font-stagheiz text-cream mb-10 md:mb-12",
+            "font-stagheiz text-fg dark:text-cream mb-10 md:mb-12",
             isVi
               ? "text-4xl sm:text-[56px] lg:text-[82px] leading-[1.16] tracking-[-0.02em] py-[0.06em]"
               : "text-[44px] sm:text-[68px] lg:text-[98px] leading-[0.94] tracking-[-0.01em]"
@@ -588,12 +602,12 @@ function ContactQuoteSection({
           {copy.quoteInfoPills.map((pill) => (
             <div
               key={pill.label}
-              className="rounded-card-sm bg-cream/[0.06] border border-cream/[0.14] px-4 py-3.5 flex flex-col gap-1"
+              className="rounded-card-sm bg-white/85 border border-ink/[0.12] shadow-sm dark:bg-cream/[0.06] dark:border-cream/[0.14] dark:shadow-none px-4 py-3.5 flex flex-col gap-1"
             >
-              <span className="font-mono text-[11px] uppercase tracking-eyebrow text-butter">
+              <span className="font-mono text-[11px] uppercase tracking-eyebrow text-espresso dark:text-butter">
                 {pill.label}
               </span>
-              <span className="font-sans text-sm leading-[1.4] text-cream/85">
+              <span className="font-sans text-sm leading-[1.4] text-fg/80 dark:text-cream/85">
                 {pill.detail}
               </span>
             </div>
@@ -602,21 +616,21 @@ function ContactQuoteSection({
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
           <div className="lg:col-span-5 flex flex-col gap-8">
-            <p className="font-sans text-[19px] md:text-[22px] desktop:text-[26px] leading-[1.3] tracking-tight text-cream/80 max-w-[520px]">
+            <p className="font-sans text-[19px] md:text-[22px] desktop:text-[26px] leading-[1.3] tracking-tight text-fg/80 dark:text-cream/80 max-w-[520px]">
               {copy.contactIntro}
             </p>
 
-            <div className="flex flex-col gap-5 pt-4 border-t border-cream/[0.16]">
+            <div className="flex flex-col gap-5 pt-4 border-t border-ink/[0.14] dark:border-cream/[0.16]">
               {copy.channels.map((channel) => (
                 <div key={channel.label}>
-                  <div className="font-mono text-[11px] md:text-xs desktop:text-[13px] uppercase tracking-eyebrow text-cream/70 mb-1">
+                  <div className="font-mono text-[11px] md:text-xs desktop:text-[13px] uppercase tracking-eyebrow text-fg/60 dark:text-cream/70 mb-1">
                     {channel.label}
                   </div>
                   <a
                     href={channel.href}
                     target={channel.external ? "_blank" : undefined}
                     rel={channel.external ? "noopener noreferrer" : undefined}
-                    className="font-sans text-[19px] md:text-[22px] desktop:text-[26px] font-normal leading-[1.3] tracking-tight text-cream hover:text-butter transition-colors break-words focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter rounded"
+                    className="font-sans text-[19px] md:text-[22px] desktop:text-[26px] font-normal leading-[1.3] tracking-tight text-fg hover:text-espresso dark:text-cream dark:hover:text-butter transition-colors break-words focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-espresso dark:focus-visible:ring-butter rounded"
                   >
                     {channel.value}
                   </a>
@@ -627,19 +641,20 @@ function ContactQuoteSection({
 
           {formState === "sent" && submittedSummary ? (
             <motion.div
+              ref={confirmBoxRef}
               initial={isReducedMotion ? { opacity: 1 } : { opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: isReducedMotion ? 0.01 : 0.4, ease: EASE }}
-              className="lg:col-span-7 flex flex-col gap-6 bg-cream/[0.06] border border-butter/40 rounded-card-lg p-6 sm:p-10"
+              className="lg:col-span-7 flex flex-col gap-6 bg-white/95 border-2 border-espresso/30 shadow-[6px_7px_0_rgba(17,22,34,0.08)] dark:bg-cream/[0.06] dark:border-butter/40 dark:shadow-none rounded-card-lg p-6 sm:p-10"
             >
               <div className="flex items-start gap-4">
-                <span className="theme-butter-card w-12 h-12 rounded-full bg-butter text-ink flex items-center justify-center shrink-0">
+                <span className="theme-butter-card w-12 h-12 rounded-full bg-butter text-ink flex items-center justify-center shrink-0 border-2 border-ink dark:border-butter">
                   <Check className="w-6 h-6 stroke-[2.5]" />
                 </span>
                 <div className="flex flex-col gap-2">
                   <h3
                     className={cn(
-                      "font-stagheiz text-[28px] sm:text-[34px] text-cream py-[0.04em]",
+                      "font-stagheiz text-[28px] sm:text-[34px] text-fg dark:text-cream py-[0.04em]",
                       isVi ? "leading-[1.16]" : "leading-[1.02]"
                     )}
                   >
@@ -647,7 +662,7 @@ function ContactQuoteSection({
                       ? copy.confirmWaitlistTitle
                       : copy.confirmTitle}
                   </h3>
-                  <p className="font-sans text-[15px] sm:text-base leading-[1.55] text-cream/85">
+                  <p className="font-sans text-[15px] sm:text-base leading-[1.55] text-fg/80 dark:text-cream/85">
                     {submittedSummary.isWaitlist
                       ? copy.confirmWaitlistDesc
                       : copy.confirmDesc}
@@ -655,36 +670,36 @@ function ContactQuoteSection({
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 rounded-card-sm bg-cream/[0.06] border border-cream/[0.14] p-5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 rounded-card-sm bg-surface-alt/65 border border-ink/[0.12] dark:bg-cream/[0.06] dark:border-cream/[0.14] p-5">
                 <div>
-                  <div className="font-mono text-[11px] uppercase tracking-eyebrow text-cream/70 mb-1">
+                  <div className="font-mono text-[11px] uppercase tracking-eyebrow text-fg/65 dark:text-cream/70 mb-1">
                     {copy.confirmLabelName}
                   </div>
-                  <div className="font-sans text-[15px] font-medium text-cream">
+                  <div className="font-sans text-[15px] font-medium text-fg dark:text-cream">
                     {submittedSummary.name}
                   </div>
                 </div>
                 <div>
-                  <div className="font-mono text-[11px] uppercase tracking-eyebrow text-cream/70 mb-1">
+                  <div className="font-mono text-[11px] uppercase tracking-eyebrow text-fg/65 dark:text-cream/70 mb-1">
                     {copy.confirmLabelSpecies}
                   </div>
-                  <div className="font-sans text-[15px] font-medium text-cream">
+                  <div className="font-sans text-[15px] font-medium text-fg dark:text-cream">
                     {submittedSummary.species}
                   </div>
                 </div>
                 <div>
-                  <div className="font-mono text-[11px] uppercase tracking-eyebrow text-cream/70 mb-1">
+                  <div className="font-mono text-[11px] uppercase tracking-eyebrow text-fg/65 dark:text-cream/70 mb-1">
                     {copy.confirmLabelEmail}
                   </div>
-                  <div className="font-sans text-[15px] font-medium text-cream break-all">
+                  <div className="font-sans text-[15px] font-medium text-fg dark:text-cream break-all">
                     {submittedSummary.email}
                   </div>
                 </div>
                 <div>
-                  <div className="font-mono text-[11px] uppercase tracking-eyebrow text-cream/70 mb-1">
+                  <div className="font-mono text-[11px] uppercase tracking-eyebrow text-fg/65 dark:text-cream/70 mb-1">
                     {copy.confirmLabelParts}
                   </div>
-                  <div className="font-sans text-[15px] font-medium text-butter">
+                  <div className="font-sans text-[15px] font-medium text-espresso dark:text-butter">
                     {submittedSummary.commissionTypes.join(", ")}
                   </div>
                 </div>
@@ -695,7 +710,7 @@ function ContactQuoteSection({
                   <button
                     type="button"
                     onClick={handleResetAfterSubmit}
-                    className="inline-flex items-center justify-center gap-3 w-full sm:w-auto sm:min-w-[260px] px-[26px] py-[17px] rounded-full bg-cream text-ink hover:bg-butter transition-colors font-sans text-[15px] font-semibold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter focus-visible:ring-offset-2 focus-visible:ring-offset-ink"
+                    className="inline-flex items-center justify-center gap-3 w-full sm:w-auto sm:min-w-[260px] px-[26px] py-[17px] rounded-full bg-ink text-cream hover:bg-espresso dark:bg-cream dark:text-ink dark:hover:bg-butter transition-colors font-sans text-[15px] font-semibold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-espresso dark:focus-visible:ring-butter focus-visible:ring-offset-2 focus-visible:ring-offset-canvas dark:focus-visible:ring-offset-ink"
                   >
                     <span>{copy.submitAnother}</span>
                     <ArrowRight className="w-[18px] h-[18px] shrink-0" />
@@ -711,7 +726,7 @@ function ContactQuoteSection({
               transition={{ duration: isReducedMotion ? 0.01 : 0.85, ease: EASE }}
               onSubmit={handleContactSubmit}
               noValidate
-              className="relative lg:col-span-7 flex flex-col gap-6 bg-cream/[0.04] border border-cream/[0.14] rounded-card-lg p-6 sm:p-10"
+              className="relative lg:col-span-7 flex flex-col gap-6 bg-white border-[2.5px] border-[#1d1a4a] shadow-[6px_7px_0_#b8b3ff] dark:bg-[#13112a]/95 dark:border-[#b8b3ff]/65 dark:shadow-[6px_7px_0_#5a4fd8] rounded-card-lg p-6 sm:p-10"
             >
               <div
                 aria-hidden="true"
@@ -730,7 +745,7 @@ function ContactQuoteSection({
                 </label>
               </div>
 
-              <div className="rounded-2xl bg-cream/[0.06] border border-cream/[0.16] px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+              <div className="rounded-2xl bg-surface-alt/70 border border-ink/[0.14] dark:bg-cream/[0.06] dark:border-cream/[0.16] px-4 py-3 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5">
                   <span
                     className={cn(
@@ -738,7 +753,7 @@ function ContactQuoteSection({
                       !commissionStatus.loaded
                         ? "bg-slate-400"
                         : commissionStatus.open
-                        ? "bg-green-400"
+                        ? "bg-emerald-500 dark:bg-green-400"
                         : "bg-slate-400"
                     )}
                   />
@@ -746,8 +761,8 @@ function ContactQuoteSection({
                     className={cn(
                       "font-mono text-[11px] uppercase tracking-eyebrow",
                       !commissionStatus.loaded
-                        ? "text-cream/75"
-                        : "text-butter"
+                        ? "text-fg/70 dark:text-cream/75"
+                        : "text-espresso dark:text-butter"
                     )}
                   >
                     {!commissionStatus.loaded
@@ -758,7 +773,7 @@ function ContactQuoteSection({
                   </span>
                 </div>
                 {commissionStatus.loaded && (
-                  <span className="font-sans text-[13px] text-cream/85">
+                  <span className="font-sans text-[13px] text-fg/80 dark:text-cream/85">
                     {localizeCommissionNote(
                       commissionStatus.note,
                       commissionStatus.open,
@@ -922,11 +937,11 @@ function ContactQuoteSection({
                           <label
                             key={part.value}
                             className={cn(
-                              "h-full flex flex-col rounded-[14px] border px-4 py-3.5 cursor-pointer select-none transition-colors focus-within:ring-2 focus-within:ring-butter",
+                              "sk-check-chip h-full flex flex-col rounded-[14px] border-2 px-4 py-3.5 cursor-pointer select-none focus-within:ring-2 focus-within:ring-[#5a4fd8] dark:focus-within:ring-[#ff5fa8]",
                               part.note ? "justify-start" : "justify-center",
                               checked
-                                ? "bg-cream/[0.14] border-butter text-cream"
-                                : "bg-cream/[0.08] border-cream/20 text-cream/90 hover:border-cream/45"
+                                ? "bg-white border-[#1d1a4a] text-[#1d1a4a] shadow-[4px_5px_0_#b8b3ff] dark:bg-[#1d1a4a] dark:border-[#b8b3ff] dark:text-cream dark:shadow-[4px_5px_0_#5a4fd8]"
+                                : "bg-white border-[#1d1a4a]/25 text-[#1d1a4a] shadow-[3px_4px_0_rgba(184,179,255,0.55)] hover:border-[#1d1a4a] dark:bg-[#161433] dark:border-[#b8b3ff]/35 dark:text-cream/90 dark:shadow-[3px_4px_0_rgba(90,79,216,0.4)] dark:hover:border-[#b8b3ff]"
                             )}
                           >
                             <input
@@ -934,22 +949,33 @@ function ContactQuoteSection({
                               name="commissionType"
                               value={part.value}
                               checked={checked}
-                              onChange={() => togglePart(part.value)}
+                              onChange={(e) => {
+                                const nextChecked = !checked;
+                                const boxEl =
+                                  e.currentTarget.parentElement?.querySelector<HTMLElement>(
+                                    "[data-sakuga-box]"
+                                  ) ?? e.currentTarget.parentElement;
+                                togglePart(part.value);
+                                fireSakugaCheckbox(boxEl, nextChecked);
+                              }}
                               className="sr-only"
                             />
                             <span className="flex items-center gap-3">
                               <span
+                                data-sakuga-box
                                 aria-hidden="true"
                                 className={cn(
-                                  "w-[18px] h-[18px] rounded-[5px] border flex items-center justify-center shrink-0 transition-colors",
-                                  checked
-                                    ? "theme-butter-card bg-butter border-butter text-ink"
-                                    : "border-cream/40 bg-transparent"
+                                  "sk-check-box w-[24px] h-[24px] sm:w-[26px] sm:h-[26px] rounded-[7px] border-[2.5px] border-[#1d1a4a] bg-white text-[#1d1a4a] shadow-[3px_4px_0_#b8b3ff] flex items-center justify-center shrink-0",
+                                  checked && "is-checked"
                                 )}
                               >
-                                {checked && (
-                                  <Check className="w-3 h-3 stroke-[3]" />
-                                )}
+                                <svg
+                                  viewBox="0 0 20 20"
+                                  className="sk-check-mark w-[16px] h-[16px] sm:w-[17px] sm:h-[17px]"
+                                  aria-hidden="true"
+                                >
+                                  <path d="M3.5 10.5l4.5 4.5 8.5-10" />
+                                </svg>
                               </span>
                               <span className="font-sans text-[15px] leading-snug whitespace-nowrap">
                                 {part.label}
@@ -958,8 +984,10 @@ function ContactQuoteSection({
                             {part.note && (
                               <span
                                 className={cn(
-                                  "mt-1 pl-[30px] font-sans text-xs leading-[1.35]",
-                                  checked ? "text-butter/90" : "text-cream/70"
+                                  "mt-1 pl-[36px] sm:pl-[38px] font-sans text-xs leading-[1.35]",
+                                  checked
+                                    ? "text-[#5a4fd8] dark:text-[#b8b3ff]"
+                                    : "text-[#8580b0] dark:text-cream/65"
                                 )}
                               >
                                 {part.note}
@@ -975,20 +1003,20 @@ function ContactQuoteSection({
                 {partsError && (
                   <p
                     role="alert"
-                    className="font-sans text-sm leading-[1.45] text-coral pt-1"
+                    className="font-sans text-sm leading-[1.45] text-[#b45309] dark:text-coral pt-1"
                   >
                     {partsError}
                   </p>
                 )}
 
                 {hasDtdSelection && (
-                  <div className="mt-1 rounded-[14px] bg-butter/[0.12] border border-butter/35 px-4 py-3 flex items-start gap-3">
-                    <Info className="w-4 h-4 mt-0.5 shrink-0 text-butter" />
+                  <div className="mt-1 rounded-[14px] bg-butter/45 border border-ink/20 dark:bg-butter/[0.12] dark:border-butter/35 px-4 py-3 flex items-start gap-3">
+                    <Info className="w-4 h-4 mt-0.5 shrink-0 text-espresso dark:text-butter" />
                     <div className="flex flex-col gap-0.5">
-                      <span className="font-mono text-[11px] uppercase tracking-eyebrow text-butter">
+                      <span className="font-mono text-[11px] uppercase tracking-eyebrow text-espresso dark:text-butter">
                         {copy.dtdCalloutTitle}
                       </span>
-                      <p className="font-sans text-[13px] leading-[1.45] text-cream/90">
+                      <p className="font-sans text-[13px] leading-[1.45] text-fg/85 dark:text-cream/90">
                         {copy.dtdCalloutBody}
                       </p>
                     </div>
@@ -1019,25 +1047,25 @@ function ContactQuoteSection({
               </label>
 
               <div className="pt-2 flex flex-col items-start gap-3">
-                <p className="font-sans text-[13px] leading-normal text-cream/75">
+                <p className="font-sans text-[13px] leading-normal text-fg/70 dark:text-cream/75">
                   {copy.termsNoticeBefore}
                   <Link
                     href="/terms"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-butter hover:underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter rounded"
+                    className="text-espresso dark:text-butter hover:underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-espresso dark:focus-visible:ring-butter rounded"
                   >
                     {copy.termsNoticeLink}
                   </Link>
                   .
                 </p>
-                <p className="font-sans text-xs leading-normal text-cream/55">
+                <p className="font-sans text-xs leading-normal text-fg/55 dark:text-cream/55">
                   {copy.recaptchaNoticeBefore}
                   <a
                     href="https://policies.google.com/privacy"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-cream/80 hover:text-butter hover:underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter rounded"
+                    className="text-fg/80 hover:text-espresso dark:text-cream/80 dark:hover:text-butter hover:underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-espresso dark:focus-visible:ring-butter rounded"
                   >
                     {copy.recaptchaPrivacyLabel}
                   </a>
@@ -1046,7 +1074,7 @@ function ContactQuoteSection({
                     href="https://policies.google.com/terms"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-cream/80 hover:text-butter hover:underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter rounded"
+                    className="text-fg/80 hover:text-espresso dark:text-cream/80 dark:hover:text-butter hover:underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-espresso dark:focus-visible:ring-butter rounded"
                   >
                     {copy.recaptchaTermsLabel}
                   </a>
@@ -1062,7 +1090,7 @@ function ContactQuoteSection({
                   <button
                     type="submit"
                     disabled={formState === "sending"}
-                    className="group inline-flex items-center justify-between gap-4 w-full sm:w-auto sm:min-w-[280px] px-[26px] py-[19px] rounded-full bg-cream text-ink hover:bg-butter transition-colors font-sans text-[15px] font-semibold cursor-pointer disabled:opacity-75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter focus-visible:ring-offset-2 focus-visible:ring-offset-ink"
+                    className="group inline-flex items-center justify-between gap-4 w-full sm:w-auto sm:min-w-[280px] px-[26px] py-[19px] rounded-full bg-ink text-cream hover:bg-espresso dark:bg-cream dark:text-ink dark:hover:bg-butter transition-colors font-sans text-[15px] font-semibold cursor-pointer disabled:opacity-75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-espresso dark:focus-visible:ring-butter focus-visible:ring-offset-2 focus-visible:ring-offset-canvas dark:focus-visible:ring-offset-ink"
                   >
                     <span>
                       {recaptchaRunning
@@ -1080,17 +1108,23 @@ function ContactQuoteSection({
                 {formError && (
                   <div
                     role="alert"
-                    className="w-full rounded-card-sm bg-coral/[0.12] border border-coral/40 p-4 sm:p-5 flex flex-col gap-3 mt-1"
+                    className="w-full rounded-card-sm bg-coral/20 border border-[#c2410c]/35 dark:bg-coral/[0.12] dark:border-coral/40 p-4 sm:p-5 flex flex-col gap-3 mt-1"
                   >
-                    <p className="font-sans text-sm leading-normal text-coral">
+                    <p className="font-sans text-sm leading-normal text-[#9a3412] dark:text-coral">
                       {formError}
                     </p>
 
                     <div className="flex flex-wrap items-center gap-3">
                       <button
                         type="button"
-                        onClick={handleCopyInquiry}
-                        className="inline-flex items-center gap-2 min-h-10 px-4 py-2 rounded-full bg-cream text-ink hover:bg-butter font-sans text-[13px] font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter"
+                        onClick={(e) => {
+                          fireSakugaCopy(
+                            e.currentTarget,
+                            document.documentElement.dataset.theme === "dark"
+                          );
+                          handleCopyInquiry();
+                        }}
+                        className="inline-flex items-center gap-2 min-h-10 px-4 py-2 rounded-full bg-ink text-cream hover:bg-espresso dark:bg-cream dark:text-ink dark:hover:bg-butter font-sans text-[13px] font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-espresso dark:focus-visible:ring-butter"
                       >
                         {copiedErrorText ? (
                           <Check className="w-4 h-4" />
@@ -1104,13 +1138,13 @@ function ContactQuoteSection({
                         </span>
                       </button>
 
-                      <span className="font-sans text-[13px] text-cream/75">
+                      <span className="font-sans text-[13px] text-fg/75 dark:text-cream/75">
                         {copy.errorDirectNote}
                       </span>
 
                       <a
                         href={mailtoRecoveryHref}
-                        className="inline-flex items-center gap-1.5 font-sans text-[13px] font-semibold text-butter hover:underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter rounded"
+                        className="inline-flex items-center gap-1.5 font-sans text-[13px] font-semibold text-espresso dark:text-butter hover:underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-espresso dark:focus-visible:ring-butter rounded"
                       >
                         <Mail className="w-4 h-4" />
                         <span>FluffNii.furries@gmail.com</span>
@@ -1120,7 +1154,7 @@ function ContactQuoteSection({
                         href="https://www.instagram.com/fluffnii.fur"
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 font-sans text-[13px] font-semibold text-butter hover:underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter rounded"
+                        className="inline-flex items-center gap-1.5 font-sans text-[13px] font-semibold text-espresso dark:text-butter hover:underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-espresso dark:focus-visible:ring-butter rounded"
                       >
                         <span>IG @fluffnii.fur</span>
                         <ExternalLink className="w-3.5 h-3.5" />
@@ -1129,7 +1163,7 @@ function ContactQuoteSection({
 
                     {copyFallbackText && (
                       <div className="flex flex-col gap-1.5 pt-1">
-                        <span className="font-sans text-xs text-cream/80">
+                        <span className="font-sans text-xs text-fg/80 dark:text-cream/80">
                           {copy.copyInquiryFail}
                         </span>
                         <textarea
@@ -1137,7 +1171,7 @@ function ContactQuoteSection({
                           rows={4}
                           value={copyFallbackText}
                           onFocus={(e) => e.currentTarget.select()}
-                          className="w-full rounded-xl bg-ink border border-cream/25 p-3 font-mono text-xs text-cream focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter"
+                          className="w-full rounded-xl bg-white dark:bg-ink border border-ink/25 dark:border-cream/25 p-3 font-mono text-xs text-fg dark:text-cream focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-espresso dark:focus-visible:ring-butter"
                         />
                       </div>
                     )}

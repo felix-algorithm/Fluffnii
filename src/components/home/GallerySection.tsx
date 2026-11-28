@@ -181,6 +181,22 @@ function galleryItemToShowcase(item: GalleryPhotoCopy): ShowcaseItem {
   };
 }
 
+interface ScrollBoostState {
+  value: number;
+  updatedAt: number;
+}
+
+function TickerLoop({ onFrame }: { onFrame: (delta: number) => void }) {
+  const onFrameRef = useRef(onFrame);
+  onFrameRef.current = onFrame;
+
+  useAnimationFrame((_, delta) => {
+    onFrameRef.current(delta);
+  });
+
+  return null;
+}
+
 function SmoothTicker({
   renderItems,
   velocity,
@@ -188,6 +204,7 @@ function SmoothTicker({
   hoverModifier = 1,
   paused = false,
   gap,
+  cloneCount = 1,
   className = "",
   scrollBoostRef,
 }: {
@@ -197,22 +214,23 @@ function SmoothTicker({
   hoverModifier?: number;
   paused?: boolean;
   gap: number;
+  cloneCount?: 1 | 2;
   className?: string;
-  scrollBoostRef?: React.MutableRefObject<number>;
+  scrollBoostRef?: React.MutableRefObject<ScrollBoostState>;
 }) {
   const { isReducedMotion } = useDeviceTier();
   const containerRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const groupRef = useRef<HTMLDivElement>(null);
   const isHoveredRef = useRef(false);
-  const isInViewRef = useRef(true);
-  const isDocHiddenRef = useRef(false);
-  const pausedRef = useRef(paused);
-  pausedRef.current = paused;
+  const [isInView, setIsInView] = useState(false);
+  const [isDocHidden, setIsDocHidden] = useState(false);
   const speedMultiplierRef = useRef(1);
   const boostLerpRef = useRef(0);
   const offsetRef = useRef(0);
   const groupWidthRef = useRef(0);
+
+  const isActive = !isReducedMotion && !paused && isInView && !isDocHidden;
 
   useEffect(() => {
     const el = groupRef.current;
@@ -229,9 +247,9 @@ function SmoothTicker({
   useEffect(() => {
     if (typeof window === "undefined") return;
 
-    isDocHiddenRef.current = document.hidden;
+    setIsDocHidden(document.hidden);
     const onVisibilityChange = () => {
-      isDocHiddenRef.current = document.hidden;
+      setIsDocHidden(document.hidden);
     };
     document.addEventListener("visibilitychange", onVisibilityChange);
 
@@ -240,9 +258,9 @@ function SmoothTicker({
     if (container && typeof IntersectionObserver !== "undefined") {
       observer = new IntersectionObserver(
         ([entry]) => {
-          isInViewRef.current = entry.isIntersecting;
+          setIsInView(entry.isIntersecting);
         },
-        { rootMargin: "120px" }
+        { rootMargin: "0px" }
       );
       observer.observe(container);
     }
@@ -253,29 +271,25 @@ function SmoothTicker({
     };
   }, []);
 
-  useAnimationFrame((_, delta) => {
-    if (
-      isReducedMotion ||
-      pausedRef.current ||
-      !isInViewRef.current ||
-      isDocHiddenRef.current
-    ) {
-      return;
-    }
-
+  const handleFrame = (delta: number) => {
     const dt = Math.min(delta, 64) / 1000;
     const targetMultiplier = isHoveredRef.current ? hoverModifier : 1;
     speedMultiplierRef.current +=
       (targetMultiplier - speedMultiplierRef.current) * Math.min(1, dt * 8);
 
-    const targetBoost = isHoveredRef.current ? 0 : (scrollBoostRef?.current ?? 0);
+    let activeBoost = 0;
+    if (!isHoveredRef.current && scrollBoostRef) {
+      const boost = scrollBoostRef.current;
+      if (boost.value > 0 && performance.now() - boost.updatedAt < 140) {
+        activeBoost = boost.value;
+      } else {
+        boost.value = 0;
+      }
+    }
     boostLerpRef.current +=
-      (targetBoost - boostLerpRef.current) * Math.min(1, dt * 6);
+      (activeBoost - boostLerpRef.current) * Math.min(1, dt * 6);
 
-    const groupWidth =
-      groupWidthRef.current ||
-      groupRef.current?.getBoundingClientRect().width ||
-      0;
+    const groupWidth = groupWidthRef.current;
     if (!groupWidth || !trackRef.current) return;
 
     const effectiveVelocity = velocity * (1 + boostLerpRef.current);
@@ -289,7 +303,7 @@ function SmoothTicker({
         : -groupWidth + offsetRef.current;
 
     trackRef.current.style.transform = `translate3d(${x}px, 0, 0)`;
-  });
+  };
 
   if (isReducedMotion) {
     return (
@@ -312,7 +326,14 @@ function SmoothTicker({
         isHoveredRef.current = false;
       }}
     >
-      <div ref={trackRef} className="flex items-center w-max will-change-transform">
+      {isActive && <TickerLoop onFrame={handleFrame} />}
+      <div
+        ref={trackRef}
+        className={cn(
+          "flex items-center w-max",
+          isActive && "will-change-transform"
+        )}
+      >
         <div
           ref={groupRef}
           className="flex items-center shrink-0"
@@ -327,13 +348,15 @@ function SmoothTicker({
         >
           {renderItems(true)}
         </div>
-        <div
-          aria-hidden="true"
-          className="flex items-center shrink-0"
-          style={{ gap: `${gap}px`, paddingRight: `${gap}px` }}
-        >
-          {renderItems(true)}
-        </div>
+        {cloneCount === 2 && (
+          <div
+            aria-hidden="true"
+            className="flex items-center shrink-0"
+            style={{ gap: `${gap}px`, paddingRight: `${gap}px` }}
+          >
+            {renderItems(true)}
+          </div>
+        )}
       </div>
     </div>
   );
@@ -359,58 +382,66 @@ function GallerySection({
   const [galleryFilter, setGalleryFilter] = useState<GalleryFilterId>("all");
   const [galleryPaused, setGalleryPaused] = useState(false);
 
-  const scrollBoostRef = useRef(0);
-  const decayTimerRef = useRef<number | null>(null);
+  const sectionRef = useRef<HTMLElement>(null);
+  const isSectionVisibleRef = useRef(false);
+  const scrollBoostRef = useRef<ScrollBoostState>({ value: 0, updatedAt: 0 });
+
+  useEffect(() => {
+    const section = sectionRef.current;
+    if (!section || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        isSectionVisibleRef.current = entry.isIntersecting;
+        if (!entry.isIntersecting) {
+          scrollBoostRef.current.value = 0;
+        }
+      },
+      { rootMargin: "0px" }
+    );
+    io.observe(section);
+    return () => io.disconnect();
+  }, []);
 
   useEffect(() => {
     if (isReducedMotion || typeof window === "undefined") {
-      scrollBoostRef.current = 0;
+      scrollBoostRef.current = { value: 0, updatedAt: 0 };
       return;
     }
 
-    const scheduleDecay = () => {
-      if (decayTimerRef.current !== null) {
-        window.clearTimeout(decayTimerRef.current);
-      }
-      decayTimerRef.current = window.setTimeout(() => {
-        scrollBoostRef.current = 0;
-      }, 140);
-    };
-
     if (lenis) {
       const onLenisScroll = (instance: { velocity?: number }) => {
+        if (!isSectionVisibleRef.current) return;
         const v = Math.abs(instance.velocity ?? 0);
-        scrollBoostRef.current = Math.min(2.2, v * 0.085);
-        scheduleDecay();
+        scrollBoostRef.current = {
+          value: Math.min(2.2, v * 0.085),
+          updatedAt: performance.now(),
+        };
       };
       lenis.on("scroll", onLenisScroll);
       return () => {
         lenis.off("scroll", onLenisScroll);
-        if (decayTimerRef.current !== null) {
-          window.clearTimeout(decayTimerRef.current);
-        }
       };
     }
 
     let lastY = window.scrollY;
     let lastT = performance.now();
     const onScroll = () => {
+      if (!isSectionVisibleRef.current) return;
       const now = performance.now();
       const dt = Math.max(16, now - lastT);
       const dy = Math.abs(window.scrollY - lastY);
       const velocity = (dy / dt) * 16;
-      scrollBoostRef.current = Math.min(2.0, velocity * 0.06);
+      scrollBoostRef.current = {
+        value: Math.min(2.0, velocity * 0.06),
+        updatedAt: now,
+      };
       lastY = window.scrollY;
       lastT = now;
-      scheduleDecay();
     };
 
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => {
       window.removeEventListener("scroll", onScroll);
-      if (decayTimerRef.current !== null) {
-        window.clearTimeout(decayTimerRef.current);
-      }
     };
   }, [lenis, isReducedMotion]);
 
@@ -447,6 +478,7 @@ function GallerySection({
 
   return (
     <section
+      ref={sectionRef}
       id="galerie"
       className="scroll-mt-24 w-full py-24 md:py-[140px] border-t border-fg/[0.16] overflow-hidden"
     >
@@ -587,6 +619,7 @@ function GallerySection({
             hoverModifier={1}
             paused={galleryPaused}
             gap={40}
+            cloneCount={2}
             className="py-5"
             scrollBoostRef={scrollBoostRef}
             renderItems={() =>

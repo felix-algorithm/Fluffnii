@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback } from "react";
+import React, { useCallback, useEffect, useRef } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { ArrowRight, Check } from "lucide-react";
@@ -9,6 +9,7 @@ import CurtainChapter from "@/components/motion/CurtainChapter";
 import MagneticButton from "@/components/motion/MagneticButton";
 import ScrollWordReveal from "@/components/motion/ScrollWordReveal";
 import { useDeviceTier } from "@/lib/deviceTier";
+import { fireSakugaQuotePick } from "@/lib/sakuga";
 import type { HomeLocaleCopy } from "@/lib/homeCopy";
 import type { Lang } from "@/components/LanguageProvider";
 import { cn } from "@/lib/cn";
@@ -23,6 +24,35 @@ const BODY_COPY_CLASS =
 
 const OFFER_1_PARTS = ["Head"];
 const OFFER_2_PARTS = ["Fullsuit"];
+
+const PREWARM_IMAGES = [
+  "/images/offer-01.webp",
+  "/images/offer-02.webp",
+  "/images/pkg-paws.webp",
+  "/images/pkg-tail.webp",
+  "/images/pkg-feet.webp",
+  "/images/pkg-halfbody.webp",
+  "/images/pkg-fullsuit.webp",
+];
+
+const PACKAGE_GRID_VARIANTS = {
+  hidden: {},
+  show: {},
+};
+
+const PACKAGE_ITEM_VARIANTS = {
+  hidden: ({ isReducedMotion }: { idx: number; isReducedMotion: boolean }) =>
+    isReducedMotion ? { opacity: 1 } : { opacity: 0, y: 36 },
+  show: ({ idx, isReducedMotion }: { idx: number; isReducedMotion: boolean }) => ({
+    opacity: 1,
+    y: 0,
+    transition: {
+      duration: isReducedMotion ? 0.01 : 0.8,
+      delay: isReducedMotion ? 0 : (idx % 3) * 0.08,
+      ease: EASE,
+    },
+  }),
+};
 
 const OFFER_CARD_STYLES = {
   cream: {
@@ -71,29 +101,29 @@ const PACKAGE_MEDIA_SPECS: Record<string, PackageMediaSpec> = {
     height: 548,
     objectPosition: "50% 38%",
   },
-  "/images/gallery-r2-05.webp": {
-    width: 840,
-    height: 672,
+  "/images/pkg-paws.webp": {
+    width: 460,
+    height: 368,
     objectPosition: "55% 50%",
   },
-  "/images/polaroid-03.webp": {
-    width: 684,
-    height: 684,
+  "/images/pkg-tail.webp": {
+    width: 384,
+    height: 384,
     objectPosition: "74% 58%",
   },
-  "/images/gallery-r2-07.webp": {
-    width: 840,
-    height: 672,
+  "/images/pkg-feet.webp": {
+    width: 460,
+    height: 368,
     objectPosition: "50% 58%",
   },
-  "/images/gallery-r2-08.webp": {
-    width: 840,
-    height: 1050,
+  "/images/pkg-halfbody.webp": {
+    width: 384,
+    height: 480,
     objectPosition: "50% 22%",
   },
-  "/images/project-04.webp": {
-    width: 960,
-    height: 1707,
+  "/images/pkg-fullsuit.webp": {
+    width: 384,
+    height: 683,
     objectPosition: "50% 26%",
   },
 };
@@ -142,6 +172,7 @@ const OfferCard = React.memo(function OfferCard({
   const handleCtaClick = useCallback(
     (e: React.MouseEvent<HTMLAnchorElement>) => {
       e.preventDefault();
+      fireSakugaQuotePick(e.currentTarget);
       onSelectParts(parts);
     },
     [onSelectParts, parts]
@@ -184,6 +215,7 @@ const OfferCard = React.memo(function OfferCard({
             alt={imageAlt}
             loading="lazy"
             decoding="async"
+            draggable={false}
             width={imageWidth}
             height={imageHeight}
             style={{ objectPosition: imagePosition }}
@@ -260,6 +292,66 @@ const OffersPackagesSection = React.memo(function OffersPackagesSection({
   const isVi = lang === "vi";
   const { tier, isReducedMotion } = useDeviceTier();
   const allowHoverLift = !isReducedMotion && tier !== "low";
+  const sectionRef = useRef<HTMLDivElement>(null);
+  const prewarmedRef = useRef(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || prewarmedRef.current) return;
+
+    const triggerPrewarm = () => {
+      if (prewarmedRef.current) return;
+      prewarmedRef.current = true;
+      for (const src of PREWARM_IMAGES) {
+        const img = new window.Image();
+        img.decoding = "async";
+        img.src = src;
+        if (typeof img.decode === "function") {
+          img.decode().catch(() => {});
+        }
+      }
+    };
+
+    const el = sectionRef.current;
+    let observer: IntersectionObserver | undefined;
+    if (el && typeof IntersectionObserver !== "undefined") {
+      observer = new IntersectionObserver(
+        ([entry]) => {
+          if (entry.isIntersecting) {
+            triggerPrewarm();
+            observer?.disconnect();
+          }
+        },
+        { rootMargin: "1600px 0px" }
+      );
+      observer.observe(el);
+    }
+
+    const win = window as Window & {
+      requestIdleCallback?: (
+        cb: () => void,
+        opts?: { timeout: number }
+      ) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+
+    let idleId: number | undefined;
+    let timerId: number | undefined;
+    if (typeof win.requestIdleCallback === "function") {
+      idleId = win.requestIdleCallback(triggerPrewarm, { timeout: 2200 });
+    } else {
+      timerId = window.setTimeout(triggerPrewarm, 1800);
+    }
+
+    return () => {
+      observer?.disconnect();
+      if (idleId !== undefined && typeof win.cancelIdleCallback === "function") {
+        win.cancelIdleCallback(idleId);
+      }
+      if (timerId !== undefined) {
+        window.clearTimeout(timerId);
+      }
+    };
+  }, []);
 
   const handleSelectParts = useCallback(
     (parts: string[]) => {
@@ -276,22 +368,20 @@ const OffersPackagesSection = React.memo(function OffersPackagesSection({
       showGrid={true}
       className="scroll-mt-24 dark:border-y dark:border-cream/[0.12]"
     >
-      <div className="max-w-site mx-auto px-5 md:px-14 py-20 md:py-[132px]">
-        <motion.div
-          initial={isReducedMotion ? { opacity: 1 } : { opacity: 0, y: 12 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={VIEWPORT}
-          transition={{ duration: isReducedMotion ? 0.01 : 0.85, ease: EASE }}
-          className="flex items-center justify-between mb-6"
-        >
+      <div
+        ref={sectionRef}
+        className="max-w-site mx-auto px-5 md:px-14 py-20 md:py-[132px]"
+      >
+        <div className="flex items-center justify-between mb-6">
           <span className={CONTACT_EYEBROW_CLASS}>{copy.offersEyebrow}</span>
           <span className={CONTACT_EYEBROW_CLASS}>(008)</span>
-        </motion.div>
+        </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end mb-14 md:mb-20">
           <ScrollWordReveal
             text={copy.offersTitle}
             as="h2"
+            triggerStart="top 82%"
             className={cn(
               "lg:col-span-7 font-stagheiz text-cream",
               isVi
@@ -360,51 +450,47 @@ const OffersPackagesSection = React.memo(function OffersPackagesSection({
         </p>
 
         <div id="constitue-ton-offre" className="scroll-mt-24 pt-4">
-          <motion.div
-            initial={isReducedMotion ? { opacity: 1 } : { opacity: 0, y: 24 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={VIEWPORT}
-            transition={{ duration: isReducedMotion ? 0.01 : 0.85, ease: EASE }}
-            className="mb-7"
-          >
+          <div className="mb-7">
             <span className={CONTACT_EYEBROW_CLASS}>{copy.packagesEyebrow}</span>
-          </motion.div>
+          </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-7 gap-y-[124px] sm:gap-y-[130px] pt-[90px]">
+          <motion.div
+            variants={PACKAGE_GRID_VARIANTS}
+            initial="hidden"
+            whileInView="show"
+            viewport={VIEWPORT}
+            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-7 gap-y-[124px] sm:gap-y-[130px] pt-[90px]"
+          >
             {copy.packages.map((pkg, idx) => {
               const isButterPkg = pkg.bg.toLowerCase() === "#fff0a6";
               const spec = PACKAGE_MEDIA_SPECS[pkg.img] ?? {
-                width: 840,
-                height: 840,
+                width: 384,
+                height: 384,
                 objectPosition: pkg.imgPos || "50% 50%",
               };
 
               return (
                 <motion.div
                   key={pkg.optionValue}
-                  initial={
-                    isReducedMotion ? { opacity: 1 } : { opacity: 0, y: 36 }
-                  }
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={VIEWPORT}
-                  transition={{
-                    duration: isReducedMotion ? 0.01 : 0.8,
-                    delay: isReducedMotion ? 0 : (idx % 3) * 0.08,
-                    ease: EASE,
-                  }}
+                  variants={PACKAGE_ITEM_VARIANTS}
+                  custom={{ idx, isReducedMotion }}
                   className="h-full"
                 >
-                  <motion.div
-                    whileHover={allowHoverLift ? { y: -8 } : undefined}
-                    transition={{ duration: 0.45, ease: EASE }}
+                  <div
                     className={cn(
-                      "relative h-full rounded-card-lg px-[26px] pb-7 pt-[148px] sm:pt-[152px] flex flex-col justify-between gap-6 shadow-[0_24px_60px_rgba(0,0,0,0.22)] transition-shadow duration-300 hover:shadow-[0_30px_70px_rgba(0,0,0,0.34)]",
+                      "group relative h-full rounded-card-lg px-[26px] pb-7 pt-[148px] sm:pt-[152px] flex flex-col justify-between gap-6 shadow-[0_24px_60px_rgba(0,0,0,0.22)]",
+                      allowHoverLift &&
+                        "transition-transform duration-300 ease-studio hover:-translate-y-2",
                       surfaceBgClass(pkg.bg),
                       isButterPkg
                         ? "theme-butter-card text-ink"
                         : "text-ink dark:text-cream dark:border dark:border-cream/[0.14]"
                     )}
                   >
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 rounded-card-lg shadow-[0_30px_70px_rgba(0,0,0,0.34)] opacity-0 group-hover:opacity-100 transition-opacity duration-300"
+                    />
                     <div
                       style={{
                         transform: `translateX(-50%) rotate(${pkg.rot}deg)`,
@@ -417,6 +503,7 @@ const OffersPackagesSection = React.memo(function OffersPackagesSection({
                           alt={pkg.title}
                           loading="lazy"
                           decoding="async"
+                          draggable={false}
                           width={spec.width}
                           height={spec.height}
                           style={{ objectPosition: spec.objectPosition }}
@@ -425,7 +512,7 @@ const OffersPackagesSection = React.memo(function OffersPackagesSection({
                       </div>
                     </div>
 
-                    <div className="flex flex-col gap-4">
+                    <div className="relative z-10 flex flex-col gap-4">
                       <h3
                         className={cn(
                           "font-stagheiz text-3xl lg:text-[34px] text-center py-[0.04em]",
@@ -489,7 +576,7 @@ const OffersPackagesSection = React.memo(function OffersPackagesSection({
                       </p>
                     </div>
 
-                    <div className="flex flex-col items-center pt-2">
+                    <div className="relative z-10 flex flex-col items-center pt-2">
                       <MagneticButton as="div" className="w-full" strength={0.14}>
                         <Bouton
                           title={copy.packageCta}
@@ -498,25 +585,26 @@ const OffersPackagesSection = React.memo(function OffersPackagesSection({
                           fullWidth
                           onClick={(e) => {
                             e.preventDefault();
+                            fireSakugaQuotePick(e.currentTarget);
                             handleSelectParts([pkg.optionValue]);
                           }}
                         />
                       </MagneticButton>
                     </div>
-                  </motion.div>
+                  </div>
                 </motion.div>
               );
             })}
-          </div>
+          </motion.div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-14">
-            <motion.div
-              initial={isReducedMotion ? { opacity: 1 } : { opacity: 0, y: 24 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={VIEWPORT}
-              transition={{ duration: isReducedMotion ? 0.01 : 0.75, ease: EASE }}
-              className="rounded-card-lg p-7 sm:p-8 flex flex-col gap-5 bg-cream text-ink dark:bg-night-surface dark:text-cream dark:border dark:border-cream/[0.14]"
-            >
+          <motion.div
+            initial={isReducedMotion ? { opacity: 1 } : { opacity: 0, y: 24 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={VIEWPORT}
+            transition={{ duration: isReducedMotion ? 0.01 : 0.75, ease: EASE }}
+            className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-14"
+          >
+            <div className="rounded-card-lg p-7 sm:p-8 flex flex-col gap-5 bg-cream text-ink dark:bg-night-surface dark:text-cream dark:border dark:border-cream/[0.14]">
               <div className="flex items-center justify-between gap-3">
                 <span className="font-mono text-[11px] uppercase tracking-eyebrow text-fg/70">
                   {copy.extraOptionsEyebrow}
@@ -551,19 +639,9 @@ const OffersPackagesSection = React.memo(function OffersPackagesSection({
                   </div>
                 ))}
               </div>
-            </motion.div>
+            </div>
 
-            <motion.div
-              initial={isReducedMotion ? { opacity: 1 } : { opacity: 0, y: 24 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={VIEWPORT}
-              transition={{
-                duration: isReducedMotion ? 0.01 : 0.75,
-                delay: isReducedMotion ? 0 : 0.08,
-                ease: EASE,
-              }}
-              className="theme-butter-card rounded-card-lg bg-butter text-ink p-7 sm:p-8 flex flex-col justify-between gap-5"
-            >
+            <div className="theme-butter-card rounded-card-lg bg-butter text-ink p-7 sm:p-8 flex flex-col justify-between gap-5">
               <div className="flex flex-col gap-4">
                 <div className="flex items-center justify-between gap-3">
                   <span className="font-mono text-[11px] uppercase tracking-eyebrow text-ink/70">
@@ -594,8 +672,8 @@ const OffersPackagesSection = React.memo(function OffersPackagesSection({
                   {copy.bonusText}
                 </p>
               </div>
-            </motion.div>
-          </div>
+            </div>
+          </motion.div>
         </div>
       </div>
     </CurtainChapter>

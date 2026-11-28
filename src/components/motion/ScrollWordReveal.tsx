@@ -72,7 +72,7 @@ export default function ScrollWordReveal({
       if (immediate) {
         gsap.fromTo(
           words,
-          { yPercent, opacity: 0.01 },
+          { yPercent, opacity: 0.01, willChange: "transform" },
           {
             yPercent: 0,
             opacity: 1,
@@ -86,7 +86,7 @@ export default function ScrollWordReveal({
       } else {
         gsap.fromTo(
           words,
-          { yPercent, opacity: 0.01 },
+          { yPercent, opacity: 0.01, willChange: "transform" },
           {
             yPercent: 0,
             opacity: 1,
@@ -139,7 +139,7 @@ export default function ScrollWordReveal({
                 >
                   <span
                     data-reveal-word=""
-                    className="studio-word-inner will-change-transform"
+                    className="studio-word-inner"
                   >
                     {word}
                   </span>

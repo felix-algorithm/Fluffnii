@@ -3,6 +3,7 @@
 
 import React, { forwardRef, useEffect, useMemo, useRef, useState } from "react";
 import type { Lang } from "./LanguageProvider";
+import { fireSakugaInputDelete, fireSakugaInputFocus } from "@/lib/sakuga";
 import "./lucian-209.css";
 
 interface CountrySpec {
@@ -376,6 +377,13 @@ export function CountryPhoneField209({
 
   const handleDigitsChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const nextDigits = e.target.value.replace(/\D/g, "").slice(0, 15);
+    if (nextDigits.length < digits.length) {
+      fireSakugaInputDelete(
+        inputRef.current,
+        digits.length - nextDigits.length,
+        inputRef.current?.closest<HTMLElement>(".u209-fd") ?? inputRef.current
+      );
+    }
     setDigits(nextDigits);
     setBlurred(false);
     triggerTyping();
@@ -494,6 +502,11 @@ export function CountryPhoneField209({
           maxLength={24}
           value={formatted}
           onChange={handleDigitsChange}
+          onFocus={(e) =>
+            fireSakugaInputFocus(
+              e.currentTarget.closest<HTMLElement>(".u209-fd") ?? e.currentTarget
+            )
+          }
           onBlur={() => setBlurred(true)}
           placeholder={country.placeholder}
           aria-label={label}
@@ -580,6 +593,7 @@ export const LucianContactInput = forwardRef<
     isInvalid,
     hint = "",
     forceShowError = false,
+    onFocus,
     onBlur,
     className = "",
     ...rest
@@ -616,8 +630,22 @@ export const LucianContactInput = forwardRef<
           ref={ref}
           value={value}
           onChange={(e) => {
+            if (e.target.value.length < value.length) {
+              fireSakugaInputDelete(
+                e.currentTarget,
+                value.length - e.target.value.length,
+                e.currentTarget.closest<HTMLElement>(".u209-fd") ??
+                  e.currentTarget
+              );
+            }
             triggerTyping();
             onChange(e.target.value);
+          }}
+          onFocus={(e) => {
+            fireSakugaInputFocus(
+              e.currentTarget.closest<HTMLElement>(".u209-fd") ?? e.currentTarget
+            );
+            onFocus?.(e);
           }}
           onBlur={(e) => {
             setBlurred(true);
@@ -657,6 +685,7 @@ export const LucianContactTextarea = forwardRef<
     isInvalid,
     hint = "",
     forceShowError = false,
+    onFocus,
     onBlur,
     className = "",
     ...rest
@@ -693,8 +722,22 @@ export const LucianContactTextarea = forwardRef<
           ref={ref}
           value={value}
           onChange={(e) => {
+            if (e.target.value.length < value.length) {
+              fireSakugaInputDelete(
+                e.currentTarget,
+                value.length - e.target.value.length,
+                e.currentTarget.closest<HTMLElement>(".u209-fd") ??
+                  e.currentTarget
+              );
+            }
             triggerTyping();
             onChange(e.target.value);
+          }}
+          onFocus={(e) => {
+            fireSakugaInputFocus(
+              e.currentTarget.closest<HTMLElement>(".u209-fd") ?? e.currentTarget
+            );
+            onFocus?.(e);
           }}
           onBlur={(e) => {
             setBlurred(true);

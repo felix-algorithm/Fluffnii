@@ -349,12 +349,24 @@ export default function AtelierHeroCanvas({
       const vh = Math.max(window.innerHeight, 1);
       scrollProgress = THREE.MathUtils.clamp(window.scrollY / vh, 0, 1.4);
     };
-    updateScroll();
 
-    if (interactive) {
-      window.addEventListener("pointermove", onPointerMove, { passive: true });
-    }
-    window.addEventListener("scroll", updateScroll, { passive: true });
+    let listenersAttached = false;
+    const attachWindowListeners = () => {
+      if (listenersAttached) return;
+      listenersAttached = true;
+      updateScroll();
+      if (interactive) {
+        window.addEventListener("pointermove", onPointerMove, { passive: true });
+      }
+      window.addEventListener("scroll", updateScroll, { passive: true });
+    };
+
+    const detachWindowListeners = () => {
+      if (!listenersAttached) return;
+      listenersAttached = false;
+      window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("scroll", updateScroll);
+    };
 
     const themeObserver = new MutationObserver(() => {
       targetDarkMix = isDocumentDarkTheme() ? 1 : 0;
@@ -448,10 +460,12 @@ export default function AtelierHeroCanvas({
       const shouldRun = inView && tabVisible && !contextLost;
       if (shouldRun && !running) {
         running = true;
+        attachWindowListeners();
         lastStamp = performance.now();
         rafId = window.requestAnimationFrame(tick);
       } else if (!shouldRun && running) {
         running = false;
+        detachWindowListeners();
         window.cancelAnimationFrame(rafId);
       }
     };
@@ -474,6 +488,7 @@ export default function AtelierHeroCanvas({
     const onContextLost = (e: Event) => {
       e.preventDefault();
       running = false;
+      detachWindowListeners();
       window.cancelAnimationFrame(rafId);
       setContextLost(true);
     };
@@ -492,8 +507,7 @@ export default function AtelierHeroCanvas({
       resizeObserver.disconnect();
       themeObserver.disconnect();
       document.removeEventListener("visibilitychange", onVisibility);
-      window.removeEventListener("pointermove", onPointerMove);
-      window.removeEventListener("scroll", updateScroll);
+      detachWindowListeners();
       canvas.removeEventListener("webglcontextlost", onContextLost);
       canvas.removeEventListener("webglcontextrestored", onContextRestored);
       disposeThreeResources(scene, renderer);
