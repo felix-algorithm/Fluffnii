@@ -150,7 +150,7 @@ export default function HomePage() {
     setHeroReady(false);
     const onClic = () => setHeroReady(true);
     window.addEventListener("gioia:clic", onClic);
-    const fallback = window.setTimeout(() => setHeroReady(true), 1500);
+    const fallback = window.setTimeout(() => setHeroReady(true), 2800);
 
     return () => {
       window.removeEventListener("gioia:clic", onClic);
