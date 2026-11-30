@@ -121,13 +121,13 @@ function StepItem({
         )}
         <h3
           className={cn(
-            "font-stagheiz text-[clamp(22px,2.5vw,32px)] leading-[1.06] vi:leading-[1.18] tracking-[-0.015em] text-ink dark:text-cream m-0 py-[0.04em]"
+            "font-display font-normal text-[clamp(20px,2.3vw,30px)] leading-[1.14] vi:leading-[1.24] tracking-[-0.01em] vi:tracking-normal text-ink dark:text-cream m-0 py-[0.06em]"
           )}
           style={couleurTexte ? { color: couleurTexte } : undefined}
         >
           {item.titre}
         </h3>
-        <p className="font-sans font-normal text-[16.5px] leading-[1.58] tracking-[-0.01em] text-ink/[0.75] dark:text-cream/75 max-w-[540px] m-0">
+        <p className="font-sans font-normal text-[16.5px] leading-[1.6] tracking-normal text-ink/[0.75] dark:text-cream/75 max-w-[540px] m-0">
           {item.desc}
         </p>
       </motion.div>

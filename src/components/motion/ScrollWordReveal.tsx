@@ -133,10 +133,7 @@ export default function ScrollWordReveal({
             {lineIdx > 0 && <br />}
             {words.map((word, wordIdx) => (
               <React.Fragment key={`${lineIdx}-${wordIdx}-${word}`}>
-                <span
-                  aria-hidden="true"
-                  className="studio-word-mask py-[0.12em] -my-[0.12em]"
-                >
+                <span aria-hidden="true" className="studio-word-mask">
                   <span
                     data-reveal-word=""
                     className="studio-word-inner"

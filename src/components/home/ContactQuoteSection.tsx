@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { ArrowRight, Check, Copy, ExternalLink, Info, Mail } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Check, Copy, ExternalLink, Info, Mail } from "lucide-react";
 import ScrollWordReveal from "@/components/motion/ScrollWordReveal";
 import MagneticButton from "@/components/motion/MagneticButton";
 import {
@@ -22,7 +22,15 @@ import { clearUrlHash } from "@/lib/sectionScroll";
 import {
   fireSakugaCheckbox,
   fireSakugaCopy,
+  fireSakugaCtaHover,
+  fireSakugaEmailClick,
+  fireSakugaEmailHover,
+  fireSakugaPrimarySplashHover,
+  fireSakugaSocialCardClick,
+  fireSakugaSocialCardHover,
   fireSakugaSubmitSuccess,
+  isSakugaHoverPointer,
+  type SakugaSocialKind,
 } from "@/lib/sakuga";
 import type { Lang } from "@/components/LanguageProvider";
 import { cn } from "@/lib/cn";
@@ -175,6 +183,35 @@ function isValidHttpUrl(raw: string): boolean {
   }
 }
 
+function getChannelSakugaMeta(
+  href: string,
+  label: string
+):
+  | { isEmail: true }
+  | { isEmail: false; kind: SakugaSocialKind; accent: string } {
+  const lowerHref = href.toLowerCase();
+  const lowerLabel = label.toLowerCase();
+  if (lowerHref.startsWith("mailto:") || lowerLabel.includes("email")) {
+    return { isEmail: true };
+  }
+  if (lowerHref.includes("discord") || lowerLabel.includes("discord")) {
+    return { isEmail: false, kind: "discord", accent: "#8f8df7" };
+  }
+  if (lowerHref.includes("bsky") || lowerLabel.includes("bluesky")) {
+    return { isEmail: false, kind: "bluesky", accent: "#0ea5e9" };
+  }
+  if (lowerHref.includes("facebook") || lowerLabel.includes("facebook")) {
+    return { isEmail: false, kind: "facebook", accent: "#60a5fa" };
+  }
+  if (lowerHref.includes("instagram") || lowerLabel.includes("instagram")) {
+    return { isEmail: false, kind: "barq", accent: "#ff5fa8" };
+  }
+  if (lowerHref.includes("barq") || lowerLabel.includes("barq")) {
+    return { isEmail: false, kind: "barq", accent: "#fb923c" };
+  }
+  return { isEmail: false, kind: "twitter", accent: "#38bdf8" };
+}
+
 export interface ContactQuoteSectionProps {
   copy: HomeLocaleCopy;
   lang: Lang;
@@ -196,8 +233,31 @@ function ContactQuoteSection({
   onChangeSelectedParts,
 }: ContactQuoteSectionProps) {
   const isVi = lang === "vi";
-  const { isReducedMotion } = useDeviceTier();
+  const { tier, isTouch, isReducedMotion } = useDeviceTier();
+  const isLowPerf = tier === "low" || tier === "reduced-motion" || isReducedMotion;
   const { scrollTo, scrollToSection, refresh } = useSmoothScroll();
+  const lastPointerRef = useRef<{ x: number; y: number; t: number }>({
+    x: 0,
+    y: 0,
+    t: 0,
+  });
+
+  const handleSectionPointerMove = (e: React.PointerEvent<HTMLElement>) => {
+    lastPointerRef.current = {
+      x: e.clientX,
+      y: e.clientY,
+      t: performance.now(),
+    };
+  };
+
+  const getEntrySpeed = (e: React.PointerEvent<HTMLElement>) => {
+    if (isLowPerf) return 0;
+    const last = lastPointerRef.current;
+    const dt = performance.now() - last.t;
+    return last.t > 0 && dt > 0 && dt < 120
+      ? (Math.hypot(e.clientX - last.x, e.clientY - last.y) / dt) * 1000
+      : 0;
+  };
 
   const [nameValue, setNameValue] = useState("");
   const [speciesValue, setSpeciesValue] = useState("");
@@ -589,14 +649,16 @@ function ContactQuoteSection({
   return (
     <section
       id="contact"
+      onPointerMove={!isTouch && !isLowPerf ? handleSectionPointerMove : undefined}
       className="scroll-mt-24 w-full bg-canvas text-fg border-t border-hairline/[0.12] dark:bg-ink dark:text-cream dark:border-cream/[0.12] py-24 md:py-[140px] px-5 md:px-14"
     >
       <div className="max-w-[1328px] mx-auto">
         <motion.div
-          initial={isReducedMotion ? { opacity: 1 } : { opacity: 0, y: 12 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={VIEWPORT}
-          transition={{ duration: isReducedMotion ? 0.01 : 0.85, ease: EASE }}
+          initial={isLowPerf ? false : { opacity: 0.001, y: 12 }}
+          animate={isLowPerf ? { opacity: 1, y: 0 } : undefined}
+          whileInView={isLowPerf ? undefined : { opacity: 1, y: 0 }}
+          viewport={isLowPerf ? undefined : VIEWPORT}
+          transition={isLowPerf ? { duration: 0 } : { duration: 0.85, ease: EASE }}
           className="flex items-center justify-between mb-8"
         >
           <span className={CONTACT_EYEBROW_CLASS}>{copy.contactEyebrow}</span>
@@ -607,10 +669,10 @@ function ContactQuoteSection({
           text={copy.contactTitle}
           as="h2"
           className={cn(
-            "font-stagheiz text-fg dark:text-cream mb-10 md:mb-12",
+            "font-display font-normal text-fg dark:text-cream mb-10 md:mb-12",
             isVi
-              ? "text-4xl sm:text-[56px] lg:text-[82px] leading-[1.16] tracking-[-0.02em] py-[0.06em]"
-              : "text-[44px] sm:text-[68px] lg:text-[98px] leading-[0.94] tracking-[-0.01em]"
+              ? "text-[32px] sm:text-[48px] lg:text-[68px] leading-[1.24] tracking-normal py-[0.06em]"
+              : "text-[36px] sm:text-[56px] lg:text-[78px] leading-[1.08] tracking-[-0.01em]"
           )}
         />
 
@@ -618,12 +680,12 @@ function ContactQuoteSection({
           {copy.quoteInfoPills.map((pill) => (
             <div
               key={pill.label}
-              className="rounded-card-sm bg-white/85 border border-ink/[0.12] shadow-sm dark:bg-cream/[0.06] dark:border-cream/[0.14] dark:shadow-none px-4 py-3.5 flex flex-col gap-1"
+              className="rounded-card-sm bg-white/90 border-[1.5px] border-ink/80 shadow-[3px_3px_0_#111622] dark:bg-cream/[0.06] dark:border-cream/30 dark:shadow-[3px_3px_0_rgba(255,240,166,0.22)] px-4 py-3.5 flex flex-col gap-1"
             >
               <span className="font-mono text-[11px] uppercase tracking-eyebrow text-espresso dark:text-butter">
                 {pill.label}
               </span>
-              <span className="font-sans text-sm leading-[1.4] text-fg/80 dark:text-cream/85">
+              <span className="font-sans font-medium text-sm leading-[1.45] text-fg/80 dark:text-cream/85">
                 {pill.detail}
               </span>
             </div>
@@ -632,35 +694,74 @@ function ContactQuoteSection({
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
           <div className="lg:col-span-5 flex flex-col gap-8">
-            <p className="font-sans text-[19px] md:text-[22px] desktop:text-[26px] leading-[1.3] tracking-tight text-fg/80 dark:text-cream/80 max-w-[520px]">
+            <p className="font-sans font-medium text-[18px] md:text-[21px] desktop:text-[24px] leading-[1.38] tracking-[-0.01em] text-fg/80 dark:text-cream/80 max-w-[520px]">
               {copy.contactIntro}
             </p>
 
-            <div className="flex flex-col gap-5 pt-4 border-t border-ink/[0.14] dark:border-cream/[0.16]">
-              {copy.channels.map((channel) => (
-                <div key={channel.label}>
-                  <div className="font-mono text-[11px] md:text-xs desktop:text-[13px] uppercase tracking-eyebrow text-fg/60 dark:text-cream/70 mb-1">
-                    {channel.label}
-                  </div>
+            <div className="flex flex-col gap-3.5 pt-4 border-t border-ink/[0.14] dark:border-cream/[0.16]">
+              {copy.channels.map((channel) => {
+                const channelMeta = getChannelSakugaMeta(
+                  channel.href,
+                  channel.label
+                );
+                return (
                   <a
+                    key={channel.label}
                     href={channel.href}
                     target={channel.external ? "_blank" : undefined}
                     rel={channel.external ? "noopener noreferrer" : undefined}
-                    className="font-sans text-[19px] md:text-[22px] desktop:text-[26px] font-normal leading-[1.3] tracking-tight text-fg hover:text-espresso dark:text-cream dark:hover:text-butter transition-colors break-words focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-espresso dark:focus-visible:ring-butter rounded"
+                    onPointerEnter={(e) => {
+                      if (!isSakugaHoverPointer(e)) return;
+                      if (channelMeta.isEmail) {
+                        fireSakugaEmailHover(e.currentTarget);
+                      } else {
+                        fireSakugaSocialCardHover(
+                          e.currentTarget,
+                          channelMeta.kind,
+                          e.clientX,
+                          getEntrySpeed(e),
+                          channelMeta.accent
+                        );
+                      }
+                    }}
+                    onClick={(e) => {
+                      if (channelMeta.isEmail) {
+                        fireSakugaEmailClick(e.currentTarget);
+                      } else {
+                        fireSakugaSocialCardClick(
+                          e.currentTarget,
+                          channelMeta.kind,
+                          channelMeta.accent
+                        );
+                      }
+                    }}
+                    className="group flex items-center justify-between gap-3 rounded-2xl bg-white/95 text-ink border-[1.5px] border-ink/85 shadow-[3px_3px_0_#111622] hover:border-espresso hover:shadow-[4px_4px_0_#111622] dark:bg-cream/[0.06] dark:text-cream dark:border-cream/30 dark:shadow-[3px_3px_0_rgba(255,240,166,0.24)] dark:hover:bg-cream/[0.12] dark:hover:border-butter dark:hover:shadow-[4px_4px_0_#fff0a6] px-4 py-3.5 transition-[box-shadow,border-color,background-color] duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-espresso dark:focus-visible:ring-butter"
                   >
-                    {channel.value}
+                    <div className="min-w-0">
+                      <div className="font-mono text-[11px] uppercase tracking-eyebrow text-fg/65 dark:text-cream/70 mb-0.5">
+                        {channel.label}
+                      </div>
+                      <div className="font-sans text-[16px] sm:text-[17px] font-semibold leading-[1.35] tracking-[-0.01em] text-fg group-hover:text-espresso dark:text-cream dark:group-hover:text-butter transition-colors break-words">
+                        {channel.value}
+                      </div>
+                    </div>
+                    {channelMeta.isEmail ? (
+                      <Mail className="w-4 h-4 text-fg/65 dark:text-cream/70 group-hover:text-espresso dark:group-hover:text-butter transition-colors shrink-0" />
+                    ) : (
+                      <ArrowUpRight className="w-4 h-4 text-fg/65 dark:text-cream/70 group-hover:text-espresso dark:group-hover:text-butter group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-[color,transform] duration-300 shrink-0" />
+                    )}
                   </a>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
 
           {formState === "sent" && submittedSummary ? (
             <motion.div
               ref={confirmBoxRef}
-              initial={isReducedMotion ? { opacity: 1 } : { opacity: 0, y: 16 }}
+              initial={isLowPerf ? false : { opacity: 0.001, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: isReducedMotion ? 0.01 : 0.4, ease: EASE }}
+              transition={isLowPerf ? { duration: 0 } : { duration: 0.4, ease: EASE }}
               className="lg:col-span-7 flex flex-col gap-6 bg-white/95 border-2 border-espresso/30 shadow-[6px_7px_0_rgba(17,22,34,0.08)] dark:bg-cream/[0.06] dark:border-butter/40 dark:shadow-none rounded-card-lg p-6 sm:p-10"
             >
               <div className="flex items-start gap-4">
@@ -670,15 +771,15 @@ function ContactQuoteSection({
                 <div className="flex flex-col gap-2">
                   <h3
                     className={cn(
-                      "font-stagheiz text-[28px] sm:text-[34px] text-fg dark:text-cream py-[0.04em]",
-                      isVi ? "leading-[1.16]" : "leading-[1.02]"
+                      "font-display font-normal text-[24px] sm:text-[30px] text-fg dark:text-cream py-[0.04em]",
+                      isVi ? "leading-[1.24] tracking-normal" : "leading-[1.12] tracking-[-0.01em]"
                     )}
                   >
                     {submittedSummary.isWaitlist
                       ? copy.confirmWaitlistTitle
                       : copy.confirmTitle}
                   </h3>
-                  <p className="font-sans text-[15px] sm:text-base leading-[1.55] text-fg/80 dark:text-cream/85">
+                  <p className="font-sans font-medium text-[15px] sm:text-base leading-[1.58] text-fg/80 dark:text-cream/85">
                     {submittedSummary.isWaitlist
                       ? copy.confirmWaitlistDesc
                       : copy.confirmDesc}
@@ -691,7 +792,7 @@ function ContactQuoteSection({
                   <div className="font-mono text-[11px] uppercase tracking-eyebrow text-fg/65 dark:text-cream/70 mb-1">
                     {copy.confirmLabelName}
                   </div>
-                  <div className="font-sans text-[15px] font-medium text-fg dark:text-cream">
+                  <div className="font-sans text-[15px] font-semibold text-fg dark:text-cream">
                     {submittedSummary.name}
                   </div>
                 </div>
@@ -699,7 +800,7 @@ function ContactQuoteSection({
                   <div className="font-mono text-[11px] uppercase tracking-eyebrow text-fg/65 dark:text-cream/70 mb-1">
                     {copy.confirmLabelSpecies}
                   </div>
-                  <div className="font-sans text-[15px] font-medium text-fg dark:text-cream">
+                  <div className="font-sans text-[15px] font-semibold text-fg dark:text-cream">
                     {submittedSummary.species}
                   </div>
                 </div>
@@ -707,7 +808,7 @@ function ContactQuoteSection({
                   <div className="font-mono text-[11px] uppercase tracking-eyebrow text-fg/65 dark:text-cream/70 mb-1">
                     {copy.confirmLabelEmail}
                   </div>
-                  <div className="font-sans text-[15px] font-medium text-fg dark:text-cream break-all">
+                  <div className="font-sans text-[15px] font-semibold text-fg dark:text-cream break-all">
                     {submittedSummary.email}
                   </div>
                 </div>
@@ -715,7 +816,7 @@ function ContactQuoteSection({
                   <div className="font-mono text-[11px] uppercase tracking-eyebrow text-fg/65 dark:text-cream/70 mb-1">
                     {copy.confirmLabelParts}
                   </div>
-                  <div className="font-sans text-[15px] font-medium text-espresso dark:text-butter">
+                  <div className="font-sans text-[15px] font-semibold text-espresso dark:text-butter">
                     {submittedSummary.commissionTypes.join(", ")}
                   </div>
                 </div>
@@ -725,6 +826,13 @@ function ContactQuoteSection({
                 <MagneticButton as="span" strength={0.16}>
                   <button
                     type="button"
+                    onPointerEnter={(e) => {
+                      if (!isSakugaHoverPointer(e)) return;
+                      fireSakugaCtaHover(
+                        e.currentTarget,
+                        document.documentElement.dataset.theme === "dark"
+                      );
+                    }}
                     onClick={handleResetAfterSubmit}
                     className="inline-flex items-center justify-center gap-3 w-full sm:w-auto sm:min-w-[260px] px-[26px] py-[17px] rounded-full bg-ink text-cream hover:bg-espresso dark:bg-cream dark:text-ink dark:hover:bg-butter transition-colors font-sans text-[15px] font-semibold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-espresso dark:focus-visible:ring-butter focus-visible:ring-offset-2 focus-visible:ring-offset-canvas dark:focus-visible:ring-offset-ink"
                   >
@@ -736,10 +844,11 @@ function ContactQuoteSection({
             </motion.div>
           ) : (
             <motion.form
-              initial={isReducedMotion ? { opacity: 1 } : { opacity: 0, y: 36 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={VIEWPORT}
-              transition={{ duration: isReducedMotion ? 0.01 : 0.85, ease: EASE }}
+              initial={isLowPerf ? false : { opacity: 0.001, y: 36 }}
+              animate={isLowPerf ? { opacity: 1, y: 0 } : undefined}
+              whileInView={isLowPerf ? undefined : { opacity: 1, y: 0 }}
+              viewport={isLowPerf ? undefined : VIEWPORT}
+              transition={isLowPerf ? { duration: 0 } : { duration: 0.85, ease: EASE }}
               onSubmit={handleContactSubmit}
               noValidate
               className="relative lg:col-span-7 flex flex-col gap-6 bg-white border-[2.5px] border-[#1d1a4a] shadow-[6px_7px_0_#b8b3ff] dark:bg-[#13112a]/95 dark:border-[#b8b3ff]/65 dark:shadow-[6px_7px_0_#5a4fd8] rounded-card-lg p-6 sm:p-10"
@@ -789,7 +898,7 @@ function ContactQuoteSection({
                   </span>
                 </div>
                 {commissionStatus.loaded && (
-                  <span className="font-sans text-[13px] text-fg/80 dark:text-cream/85">
+                  <span className="font-sans font-medium text-[13px] text-fg/80 dark:text-cream/85">
                     {localizeCommissionNote(
                       commissionStatus.note,
                       commissionStatus.open,
@@ -952,6 +1061,13 @@ function ContactQuoteSection({
                         return (
                           <label
                             key={part.value}
+                            onPointerEnter={(e) => {
+                              if (!isSakugaHoverPointer(e)) return;
+                              fireSakugaCtaHover(
+                                e.currentTarget,
+                                document.documentElement.dataset.theme === "dark"
+                              );
+                            }}
                             className={cn(
                               "sk-check-chip h-full flex flex-col rounded-[14px] border-2 px-4 py-3.5 cursor-pointer select-none focus-within:ring-2 focus-within:ring-[#5a4fd8] dark:focus-within:ring-[#ff5fa8]",
                               part.note ? "justify-start" : "justify-center",
@@ -993,14 +1109,14 @@ function ContactQuoteSection({
                                   <path d="M3.5 10.5l4.5 4.5 8.5-10" />
                                 </svg>
                               </span>
-                              <span className="font-sans text-[15px] leading-snug whitespace-nowrap">
+                              <span className="font-sans font-semibold text-[15px] leading-snug whitespace-nowrap">
                                 {part.label}
                               </span>
                             </span>
                             {part.note && (
                               <span
                                 className={cn(
-                                  "mt-1 pl-[36px] sm:pl-[38px] font-sans text-xs leading-[1.35]",
+                                  "mt-1 pl-[36px] sm:pl-[38px] font-sans font-medium text-xs leading-[1.35]",
                                   checked
                                     ? "text-[#5a4fd8] dark:text-[#b8b3ff]"
                                     : "text-[#8580b0] dark:text-cream/65"
@@ -1019,7 +1135,7 @@ function ContactQuoteSection({
                 {partsError && (
                   <p
                     role="alert"
-                    className="font-sans text-sm leading-[1.45] text-[#b45309] dark:text-coral pt-1"
+                    className="font-sans font-medium text-sm leading-[1.45] text-[#b45309] dark:text-coral pt-1"
                   >
                     {partsError}
                   </p>
@@ -1032,7 +1148,7 @@ function ContactQuoteSection({
                       <span className="font-mono text-[11px] uppercase tracking-eyebrow text-espresso dark:text-butter">
                         {copy.dtdCalloutTitle}
                       </span>
-                      <p className="font-sans text-[13px] leading-[1.45] text-fg/85 dark:text-cream/90">
+                      <p className="font-sans font-medium text-[13px] leading-[1.48] text-fg/85 dark:text-cream/90">
                         {copy.dtdCalloutBody}
                       </p>
                     </div>
@@ -1063,19 +1179,19 @@ function ContactQuoteSection({
               </label>
 
               <div className="pt-2 flex flex-col items-start gap-3">
-                <p className="font-sans text-[13px] leading-normal text-fg/70 dark:text-cream/75">
+                <p className="font-sans font-medium text-[13px] leading-normal text-fg/70 dark:text-cream/75">
                   {copy.termsNoticeBefore}
                   <Link
                     href="/terms"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-espresso dark:text-butter hover:underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-espresso dark:focus-visible:ring-butter rounded"
+                    className="font-semibold text-espresso dark:text-butter hover:underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-espresso dark:focus-visible:ring-butter rounded"
                   >
                     {copy.termsNoticeLink}
                   </Link>
                   .
                 </p>
-                <p className="font-sans text-xs leading-normal text-fg/55 dark:text-cream/55">
+                <p className="font-sans font-medium text-xs leading-normal text-fg/55 dark:text-cream/55">
                   {copy.recaptchaNoticeBefore}
                   <a
                     href="https://policies.google.com/privacy"
@@ -1106,6 +1222,14 @@ function ContactQuoteSection({
                   <button
                     type="submit"
                     disabled={formState === "sending"}
+                    onPointerEnter={(e) => {
+                      if (!isSakugaHoverPointer(e)) return;
+                      fireSakugaPrimarySplashHover(
+                        e.currentTarget,
+                        true,
+                        document.documentElement.dataset.theme === "dark"
+                      );
+                    }}
                     className="group inline-flex items-center justify-between gap-4 w-full sm:w-auto sm:min-w-[280px] px-[26px] py-[19px] rounded-full bg-ink text-cream hover:bg-espresso dark:bg-cream dark:text-ink dark:hover:bg-butter transition-colors font-sans text-[15px] font-semibold cursor-pointer disabled:opacity-75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-espresso dark:focus-visible:ring-butter focus-visible:ring-offset-2 focus-visible:ring-offset-canvas dark:focus-visible:ring-offset-ink"
                   >
                     <span>
@@ -1126,7 +1250,7 @@ function ContactQuoteSection({
                     role="alert"
                     className="w-full rounded-card-sm bg-coral/20 border border-[#c2410c]/35 dark:bg-coral/[0.12] dark:border-coral/40 p-4 sm:p-5 flex flex-col gap-3 mt-1"
                   >
-                    <p className="font-sans text-sm leading-normal text-[#9a3412] dark:text-coral">
+                    <p className="font-sans font-medium text-sm leading-normal text-[#9a3412] dark:text-coral">
                       {formError}
                     </p>
 
@@ -1154,12 +1278,17 @@ function ContactQuoteSection({
                         </span>
                       </button>
 
-                      <span className="font-sans text-[13px] text-fg/75 dark:text-cream/75">
+                      <span className="font-sans font-medium text-[13px] text-fg/75 dark:text-cream/75">
                         {copy.errorDirectNote}
                       </span>
 
                       <a
                         href={mailtoRecoveryHref}
+                        onPointerEnter={(e) => {
+                          if (!isSakugaHoverPointer(e)) return;
+                          fireSakugaEmailHover(e.currentTarget);
+                        }}
+                        onClick={(e) => fireSakugaEmailClick(e.currentTarget)}
                         className="inline-flex items-center gap-1.5 font-sans text-[13px] font-semibold text-espresso dark:text-butter hover:underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-espresso dark:focus-visible:ring-butter rounded"
                       >
                         <Mail className="w-4 h-4" />
@@ -1170,6 +1299,23 @@ function ContactQuoteSection({
                         href="https://www.instagram.com/fluffnii.fur"
                         target="_blank"
                         rel="noopener noreferrer"
+                        onPointerEnter={(e) => {
+                          if (!isSakugaHoverPointer(e)) return;
+                          fireSakugaSocialCardHover(
+                            e.currentTarget,
+                            "barq",
+                            e.clientX,
+                            getEntrySpeed(e),
+                            "#ff5fa8"
+                          );
+                        }}
+                        onClick={(e) =>
+                          fireSakugaSocialCardClick(
+                            e.currentTarget,
+                            "barq",
+                            "#ff5fa8"
+                          )
+                        }
                         className="inline-flex items-center gap-1.5 font-sans text-[13px] font-semibold text-espresso dark:text-butter hover:underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-espresso dark:focus-visible:ring-butter rounded"
                       >
                         <span>IG @fluffnii.fur</span>
@@ -1179,7 +1325,7 @@ function ContactQuoteSection({
 
                     {copyFallbackText && (
                       <div className="flex flex-col gap-1.5 pt-1">
-                        <span className="font-sans text-xs text-fg/80 dark:text-cream/80">
+                        <span className="font-sans font-medium text-xs text-fg/80 dark:text-cream/80">
                           {copy.copyInquiryFail}
                         </span>
                         <textarea

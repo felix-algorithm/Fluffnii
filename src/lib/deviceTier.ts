@@ -39,6 +39,7 @@ const listeners = new Set<() => void>();
 let monitorActive = false;
 let monitorRafId = 0;
 let monitorCleanupListeners: (() => void) | null = null;
+let envCleanup: (() => void) | null = null;
 
 function notifyListeners() {
   listeners.forEach((cb) => cb());
@@ -302,6 +303,61 @@ function startFrameMonitorIfNeeded() {
   monitorRafId = window.requestAnimationFrame(sample);
 }
 
+function stopEnvListeners() {
+  envCleanup?.();
+  envCleanup = null;
+}
+
+function startEnvListenersIfNeeded() {
+  if (typeof window === "undefined" || envCleanup || listeners.size === 0) {
+    return;
+  }
+
+  const reducedMq = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+  const pointerMq = window.matchMedia?.("(pointer: coarse)");
+
+  let resizeTimer = 0;
+  const onEnvChange = () => {
+    startFrameMonitorIfNeeded();
+    notifyListeners();
+  };
+  const onResize = () => {
+    window.clearTimeout(resizeTimer);
+    resizeTimer = window.setTimeout(onEnvChange, 120);
+  };
+
+  reducedMq?.addEventListener?.("change", onEnvChange);
+  pointerMq?.addEventListener?.("change", onEnvChange);
+  window.addEventListener("resize", onResize, { passive: true });
+
+  envCleanup = () => {
+    window.clearTimeout(resizeTimer);
+    reducedMq?.removeEventListener?.("change", onEnvChange);
+    pointerMq?.removeEventListener?.("change", onEnvChange);
+    window.removeEventListener("resize", onResize);
+  };
+}
+
+/**
+ * Subscribes a non-React listener to runtime tier step-downs and media-query/viewport updates.
+ */
+export function subscribeDeviceTier(listener: () => void): () => void {
+  if (typeof window === "undefined") {
+    return () => {};
+  }
+  listeners.add(listener);
+  startEnvListenersIfNeeded();
+  startFrameMonitorIfNeeded();
+
+  return () => {
+    listeners.delete(listener);
+    if (listeners.size === 0) {
+      stopFrameMonitor();
+      stopEnvListeners();
+    }
+  };
+}
+
 /**
  * Evaluates hardware tier, pointer modality, WebGL capability, reduced-motion preference,
  * and a bounded runtime frame-drop safety check.
@@ -317,32 +373,7 @@ export function useDeviceTier(): DeviceCapabilities & {
     const sync = () => setCapabilities(computeCapabilities());
     sync();
 
-    listeners.add(sync);
-    startFrameMonitorIfNeeded();
-
-    const reducedMq = window.matchMedia?.("(prefers-reduced-motion: reduce)");
-    const pointerMq = window.matchMedia?.("(pointer: coarse)");
-
-    let resizeTimer = 0;
-    const onResize = () => {
-      window.clearTimeout(resizeTimer);
-      resizeTimer = window.setTimeout(sync, 120);
-    };
-
-    reducedMq?.addEventListener?.("change", sync);
-    pointerMq?.addEventListener?.("change", sync);
-    window.addEventListener("resize", onResize, { passive: true });
-
-    return () => {
-      listeners.delete(sync);
-      if (listeners.size === 0) {
-        stopFrameMonitor();
-      }
-      window.clearTimeout(resizeTimer);
-      reducedMq?.removeEventListener?.("change", sync);
-      pointerMq?.removeEventListener?.("change", sync);
-      window.removeEventListener("resize", onResize);
-    };
+    return subscribeDeviceTier(sync);
   }, []);
 
   const stepDown = useCallback((target?: "mid" | "low") => {

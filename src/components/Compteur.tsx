@@ -37,11 +37,11 @@ export default function Compteur({
   return (
     <div
       ref={ref}
-      className="font-sans font-medium select-none text-fg"
+      className="font-sans font-semibold select-none text-fg"
       style={{
         fontSize: `clamp(${Math.max(48, Math.round(taille * 0.67))}px, 5.2vw, ${taille}px)`,
-        lineHeight: 1,
-        letterSpacing: "-0.04em",
+        lineHeight: 1.05,
+        letterSpacing: "-0.02em",
         ...(couleur ? { color: couleur } : {}),
         fontVariantNumeric: "tabular-nums lining-nums",
       }}

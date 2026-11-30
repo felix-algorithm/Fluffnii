@@ -241,10 +241,7 @@ export default function LegalContent() {
                 as="h1"
                 immediate
                 text={copy.title}
-                className={cn(
-                  "font-stagheiz text-fg text-studio-hero",
-                  isVi && "leading-[1.18]"
-                )}
+                className="font-display font-normal text-fg text-studio-hero"
               />
               <p className="font-mono text-xs uppercase tracking-eyebrow text-fg/70">
                 {copy.updated}
@@ -482,10 +479,10 @@ export default function LegalContent() {
                       </span>
                       <h2
                         className={cn(
-                          "font-stagheiz text-fg",
+                          "font-display font-normal text-fg py-[0.04em]",
                           isVi
-                            ? "text-xl sm:text-[23px] leading-[1.18] tracking-[-0.015em]"
-                            : "text-[22px] sm:text-[26px] leading-[1.06] tracking-[-0.03em]"
+                            ? "text-[19px] sm:text-[22px] leading-[1.26] tracking-normal"
+                            : "text-[21px] sm:text-[24px] leading-[1.14] tracking-[-0.01em]"
                         )}
                       >
                         {sec.title}
@@ -531,10 +528,10 @@ export default function LegalContent() {
                   <div className="flex flex-col gap-1.5">
                     <h3
                       className={cn(
-                        "font-stagheiz text-cream",
+                        "font-display font-normal text-cream py-[0.04em]",
                         isVi
-                          ? "text-xl sm:text-2xl leading-[1.18]"
-                          : "text-2xl sm:text-[28px] leading-[1.04]"
+                          ? "text-[19px] sm:text-[22px] leading-[1.26] tracking-normal"
+                          : "text-[22px] sm:text-[26px] leading-[1.14] tracking-[-0.01em]"
                       )}
                     >
                       {ui.contactBannerTitle}

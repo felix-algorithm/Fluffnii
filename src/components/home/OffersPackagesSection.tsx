@@ -9,7 +9,18 @@ import CurtainChapter from "@/components/motion/CurtainChapter";
 import MagneticButton from "@/components/motion/MagneticButton";
 import ScrollWordReveal from "@/components/motion/ScrollWordReveal";
 import { useDeviceTier } from "@/lib/deviceTier";
-import { fireSakugaQuotePick } from "@/lib/sakuga";
+import {
+  fireSakugaCardHover,
+  fireSakugaCtaHover,
+  fireSakugaGiftHover,
+  fireSakugaImageHover,
+  fireSakugaPrimarySplashHover,
+  fireSakugaShardHover,
+  fireSakugaSpecHover,
+  fireSakugaSuitPackageClick,
+  fireSakugaSuitVipClick,
+  isSakugaHoverPointer,
+} from "@/lib/sakuga";
 import type { HomeLocaleCopy } from "@/lib/homeCopy";
 import type { Lang } from "@/components/LanguageProvider";
 import { cn } from "@/lib/cn";
@@ -20,7 +31,7 @@ const VIEWPORT = { once: true, amount: 0.15 } as const;
 const CONTACT_EYEBROW_CLASS =
   "font-mono text-[11px] md:text-xs desktop:text-[13px] uppercase tracking-eyebrow text-cream/75";
 const BODY_COPY_CLASS =
-  "font-sans text-base md:text-[17px] leading-[1.55] tracking-[-0.01em]";
+  "font-sans font-medium text-base md:text-[17px] leading-[1.58]";
 
 const OFFER_1_PARTS = ["Head"];
 const OFFER_2_PARTS = ["Fullsuit"];
@@ -35,28 +46,9 @@ const PREWARM_IMAGES = [
   "/images/pkg-fullsuit.webp",
 ];
 
-const PACKAGE_GRID_VARIANTS = {
-  hidden: {},
-  show: {},
-};
-
-const PACKAGE_ITEM_VARIANTS = {
-  hidden: ({ isReducedMotion }: { idx: number; isReducedMotion: boolean }) =>
-    isReducedMotion ? { opacity: 1 } : { opacity: 0, y: 36 },
-  show: ({ idx, isReducedMotion }: { idx: number; isReducedMotion: boolean }) => ({
-    opacity: 1,
-    y: 0,
-    transition: {
-      duration: isReducedMotion ? 0.01 : 0.8,
-      delay: isReducedMotion ? 0 : (idx % 3) * 0.08,
-      ease: EASE,
-    },
-  }),
-};
-
 const OFFER_CARD_STYLES = {
   cream: {
-    card: "bg-cream text-ink dark:bg-night-surface dark:text-cream dark:border dark:border-cream/[0.16]",
+    card: "bg-cream text-ink border-[1.5px] border-ink shadow-[4px_4px_0_rgba(255,240,166,0.78)] hover:shadow-[6px_6px_0_#fff0a6] dark:bg-night-surface dark:text-cream dark:border-cream/55 dark:shadow-[4px_4px_0_rgba(255,240,166,0.78)] dark:hover:border-butter dark:hover:shadow-[6px_6px_0_#fff0a6]",
     eyebrow: "text-fg/70",
     imageBg: "bg-surface-alt",
     desc: "text-fg/75",
@@ -66,7 +58,7 @@ const OFFER_CARD_STYLES = {
     sub: "text-fg/70",
   },
   butter: {
-    card: "theme-butter-card bg-butter text-ink",
+    card: "theme-butter-card bg-butter text-ink border-[1.5px] border-ink shadow-[4px_4px_0_rgba(255,180,162,0.88)] hover:shadow-[6px_6px_0_#ffb4a2]",
     eyebrow: "text-ink/70",
     imageBg: "bg-taupe",
     desc: "text-ink/75",
@@ -144,7 +136,7 @@ interface OfferCardProps {
   parts: string[];
   delay?: number;
   isVi: boolean;
-  isReducedMotion: boolean;
+  isLowPerf: boolean;
   onSelectParts: (parts: string[]) => void;
 }
 
@@ -164,15 +156,16 @@ const OfferCard = React.memo(function OfferCard({
   parts,
   delay = 0,
   isVi,
-  isReducedMotion,
+  isLowPerf,
   onSelectParts,
 }: OfferCardProps) {
   const styles = OFFER_CARD_STYLES[variant];
+  const tagBadgeRef = useRef<HTMLSpanElement | null>(null);
 
   const handleCtaClick = useCallback(
     (e: React.MouseEvent<HTMLAnchorElement>) => {
       e.preventDefault();
-      fireSakugaQuotePick(e.currentTarget);
+      fireSakugaSuitVipClick(e.currentTarget, e);
       onSelectParts(parts);
     },
     [onSelectParts, parts]
@@ -180,24 +173,38 @@ const OfferCard = React.memo(function OfferCard({
 
   return (
     <motion.div
-      initial={isReducedMotion ? { opacity: 1 } : { opacity: 0, y: 40 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={VIEWPORT}
-      transition={{
-        duration: isReducedMotion ? 0.01 : 0.85,
-        delay: isReducedMotion ? 0 : delay,
-        ease: EASE,
+      onPointerEnter={(e) => {
+        if (!isSakugaHoverPointer(e)) return;
+        fireSakugaCardHover(e.currentTarget, e, tagBadgeRef.current);
       }}
+      initial={isLowPerf ? false : { opacity: 0.001, y: 40 }}
+      animate={isLowPerf ? { opacity: 1, y: 0 } : undefined}
+      whileInView={isLowPerf ? undefined : { opacity: 1, y: 0 }}
+      viewport={isLowPerf ? undefined : VIEWPORT}
+      transition={
+        isLowPerf
+          ? { duration: 0 }
+          : {
+              duration: 0.85,
+              delay,
+              ease: EASE,
+            }
+      }
       className={cn(
-        "rounded-sheet p-7 sm:p-10 flex flex-col justify-between gap-8 shadow-card",
+        "group relative overflow-visible rounded-sheet p-7 sm:p-10 flex flex-col justify-between gap-8 transition-[box-shadow,border-color,background-color] duration-200",
         styles.card
       )}
     >
       <div className="flex flex-col gap-6">
         <div className="flex items-center justify-between">
           <span
+            ref={tagBadgeRef}
+            onPointerEnter={(e) => {
+              if (!isSakugaHoverPointer(e)) return;
+              fireSakugaShardHover(e.currentTarget, e);
+            }}
             className={cn(
-              "font-mono text-[11px] md:text-xs desktop:text-[13px] uppercase tracking-eyebrow",
+              "inline-block rounded-md px-1.5 -mx-1.5 py-0.5 font-mono text-[11px] md:text-xs desktop:text-[13px] uppercase tracking-eyebrow cursor-default",
               styles.eyebrow
             )}
           >
@@ -205,6 +212,10 @@ const OfferCard = React.memo(function OfferCard({
           </span>
         </div>
         <div
+          onPointerEnter={(e) => {
+            if (!isSakugaHoverPointer(e)) return;
+            fireSakugaImageHover(e.currentTarget, e);
+          }}
           className={cn(
             "w-full aspect-[5/4] rounded-card overflow-hidden",
             styles.imageBg
@@ -219,14 +230,18 @@ const OfferCard = React.memo(function OfferCard({
             width={imageWidth}
             height={imageHeight}
             style={{ objectPosition: imagePosition }}
-            className="w-full h-full object-cover"
+            className={cn(
+              "w-full h-full object-cover",
+              !isLowPerf &&
+                "transition-transform duration-700 ease-studio group-hover:scale-[1.04]"
+            )}
           />
         </div>
         <div className="flex flex-col gap-3">
           <h3
             className={cn(
-              "font-stagheiz text-[34px] md:text-[42px] py-[0.04em]",
-              isVi ? "leading-[1.16]" : "leading-[0.96]"
+              "font-display font-normal text-[28px] md:text-[34px] py-[0.04em]",
+              isVi ? "leading-[1.24] tracking-normal" : "leading-[1.12] tracking-[-0.01em]"
             )}
           >
             {title}
@@ -237,12 +252,18 @@ const OfferCard = React.memo(function OfferCard({
           {bullets.map((bullet) => (
             <li
               key={bullet}
+              onPointerEnter={(e) => fireSakugaSpecHover(e.currentTarget, e)}
               className={cn(
-                "flex items-start gap-3 font-sans text-base md:text-[17px] leading-normal",
+                "flex items-start gap-3 rounded-lg px-1.5 -mx-1.5 py-0.5 font-sans font-medium text-base md:text-[17px] leading-normal transition-colors cursor-default",
+                variant === "butter"
+                  ? "hover:bg-cream/55"
+                  : "hover:bg-taupe/55 dark:hover:bg-night-elevated/80",
                 styles.bullet
               )}
             >
-              <Check className={cn("w-4 h-4 mt-1 shrink-0", styles.check)} />
+              <span data-spec-check className="inline-flex shrink-0 mt-1">
+                <Check className={cn("w-4 h-4", styles.check)} />
+              </span>
               <span>{bullet}</span>
             </li>
           ))}
@@ -264,12 +285,21 @@ const OfferCard = React.memo(function OfferCard({
           {sub}
         </div>
         <MagneticButton as="span" strength={0.18}>
-          <Bouton
-            title={cta}
-            href="/#contact"
-            variant="primary"
-            onClick={handleCtaClick}
-          />
+          <span
+            data-sakuga-spring
+            className="inline-flex"
+            onPointerEnter={(e) => {
+              if (!isSakugaHoverPointer(e)) return;
+              fireSakugaPrimarySplashHover(e.currentTarget, e);
+            }}
+          >
+            <Bouton
+              title={cta}
+              href="/#contact"
+              variant="primary"
+              onClick={handleCtaClick}
+            />
+          </span>
         </MagneticButton>
       </div>
     </motion.div>
@@ -291,7 +321,8 @@ const OffersPackagesSection = React.memo(function OffersPackagesSection({
 }: OffersPackagesSectionProps) {
   const isVi = lang === "vi";
   const { tier, isReducedMotion } = useDeviceTier();
-  const allowHoverLift = !isReducedMotion && tier !== "low";
+  const isLowPerf =
+    tier === "low" || tier === "reduced-motion" || isReducedMotion;
   const sectionRef = useRef<HTMLDivElement>(null);
   const prewarmedRef = useRef(false);
 
@@ -383,22 +414,27 @@ const OffersPackagesSection = React.memo(function OffersPackagesSection({
             as="h2"
             triggerStart="top 82%"
             className={cn(
-              "lg:col-span-7 font-stagheiz text-cream",
+              "lg:col-span-7 font-display font-normal text-cream",
               isVi
-                ? "text-4xl sm:text-[52px] md:text-[64px] leading-[1.16] tracking-tight py-[0.06em]"
-                : "text-[44px] sm:text-[64px] md:text-[80px] leading-[0.94]"
+                ? "text-[30px] sm:text-[44px] md:text-[54px] leading-[1.24] tracking-normal py-[0.06em]"
+                : "text-[36px] sm:text-[52px] md:text-[64px] leading-[1.1] tracking-[-0.01em]"
             )}
           />
           <motion.p
-            initial={isReducedMotion ? { opacity: 1 } : { opacity: 0, y: 24 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={VIEWPORT}
-            transition={{
-              duration: isReducedMotion ? 0.01 : 0.85,
-              delay: isReducedMotion ? 0 : 0.15,
-              ease: EASE,
-            }}
-            className="lg:col-span-5 font-sans text-[17px] md:text-[18px] leading-[1.6] text-cream/80"
+            initial={isLowPerf ? false : { opacity: 0.001, y: 24 }}
+            animate={isLowPerf ? { opacity: 1, y: 0 } : undefined}
+            whileInView={isLowPerf ? undefined : { opacity: 1, y: 0 }}
+            viewport={isLowPerf ? undefined : VIEWPORT}
+            transition={
+              isLowPerf
+                ? { duration: 0 }
+                : {
+                    duration: 0.85,
+                    delay: 0.15,
+                    ease: EASE,
+                  }
+            }
+            className="lg:col-span-5 font-sans font-medium text-[17px] md:text-[18px] leading-[1.6] text-cream/80"
           >
             {copy.offersDesc}
           </motion.p>
@@ -421,7 +457,7 @@ const OffersPackagesSection = React.memo(function OffersPackagesSection({
             parts={OFFER_1_PARTS}
             delay={0}
             isVi={isVi}
-            isReducedMotion={isReducedMotion}
+            isLowPerf={isLowPerf}
             onSelectParts={handleSelectParts}
           />
           <OfferCard
@@ -440,7 +476,7 @@ const OffersPackagesSection = React.memo(function OffersPackagesSection({
             parts={OFFER_2_PARTS}
             delay={0.1}
             isVi={isVi}
-            isReducedMotion={isReducedMotion}
+            isLowPerf={isLowPerf}
             onSelectParts={handleSelectParts}
           />
         </div>
@@ -454,13 +490,7 @@ const OffersPackagesSection = React.memo(function OffersPackagesSection({
             <span className={CONTACT_EYEBROW_CLASS}>{copy.packagesEyebrow}</span>
           </div>
 
-          <motion.div
-            variants={PACKAGE_GRID_VARIANTS}
-            initial="hidden"
-            whileInView="show"
-            viewport={VIEWPORT}
-            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-7 gap-y-[124px] sm:gap-y-[130px] pt-[90px]"
-          >
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-7 gap-y-[124px] sm:gap-y-[130px] pt-[90px]">
             {copy.packages.map((pkg, idx) => {
               const isButterPkg = pkg.bg.toLowerCase() === "#fff0a6";
               const spec = PACKAGE_MEDIA_SPECS[pkg.img] ?? {
@@ -472,32 +502,47 @@ const OffersPackagesSection = React.memo(function OffersPackagesSection({
               return (
                 <motion.div
                   key={pkg.optionValue}
-                  variants={PACKAGE_ITEM_VARIANTS}
-                  custom={{ idx, isReducedMotion }}
+                  initial={isLowPerf ? false : { opacity: 0.001, y: 36 }}
+                  animate={isLowPerf ? { opacity: 1, y: 0 } : undefined}
+                  whileInView={isLowPerf ? undefined : { opacity: 1, y: 0 }}
+                  viewport={isLowPerf ? undefined : VIEWPORT}
+                  transition={
+                    isLowPerf
+                      ? { duration: 0 }
+                      : {
+                          duration: 0.8,
+                          delay: (idx % 3) * 0.08,
+                          ease: EASE,
+                        }
+                  }
                   className="h-full"
                 >
                   <div
+                    onPointerEnter={(e) => {
+                      if (!isSakugaHoverPointer(e)) return;
+                      fireSakugaCardHover(e.currentTarget, e);
+                    }}
                     className={cn(
-                      "group relative h-full rounded-card-lg px-[26px] pb-7 pt-[148px] sm:pt-[152px] flex flex-col justify-between gap-6 shadow-[0_24px_60px_rgba(0,0,0,0.22)]",
-                      allowHoverLift &&
-                        "transition-transform duration-300 ease-studio hover:-translate-y-2",
+                      "group relative h-full overflow-visible rounded-card-lg px-[26px] pb-7 pt-[148px] sm:pt-[152px] flex flex-col justify-between gap-6 border-[1.5px] transition-[box-shadow,border-color,background-color] duration-200",
                       surfaceBgClass(pkg.bg),
                       isButterPkg
-                        ? "theme-butter-card text-ink"
-                        : "text-ink dark:text-cream dark:border dark:border-cream/[0.14]"
+                        ? "theme-butter-card text-ink border-ink shadow-[4px_4px_0_rgba(255,180,162,0.88)] hover:shadow-[6px_6px_0_#ffb4a2]"
+                        : "text-ink border-ink shadow-[4px_4px_0_rgba(255,240,166,0.78)] hover:shadow-[6px_6px_0_#fff0a6] dark:text-cream dark:border-cream/55 dark:shadow-[4px_4px_0_rgba(255,240,166,0.78)] dark:hover:border-butter dark:hover:shadow-[6px_6px_0_#fff0a6]"
                     )}
                   >
-                    <span
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-0 rounded-card-lg shadow-[0_30px_70px_rgba(0,0,0,0.34)] opacity-0 group-hover:opacity-100 transition-opacity duration-300"
-                    />
                     <div
                       style={{
                         transform: `translateX(-50%) rotate(${pkg.rot}deg)`,
                       }}
-                      className="absolute -top-[80px] left-1/2 w-[184px] sm:w-[192px] h-[208px] p-2 pb-4 rounded-[4px] bg-white shadow-[0_18px_30px_-16px_rgba(0,0,0,0.55)]"
+                      className="absolute -top-[80px] left-1/2 w-[184px] sm:w-[192px] h-[208px] p-2 pb-4 rounded-[4px] bg-white border-[1.5px] border-ink shadow-[4px_4px_0_#111622]"
                     >
-                      <div className="w-full h-full overflow-hidden rounded-[2px] bg-taupe/40">
+                      <div
+                        onPointerEnter={(e) => {
+                          if (!isSakugaHoverPointer(e)) return;
+                          fireSakugaImageHover(e.currentTarget, e);
+                        }}
+                        className="w-full h-full overflow-hidden rounded-[2px] bg-taupe/40"
+                      >
                         <img
                           src={pkg.img}
                           alt={pkg.title}
@@ -507,7 +552,11 @@ const OffersPackagesSection = React.memo(function OffersPackagesSection({
                           width={spec.width}
                           height={spec.height}
                           style={{ objectPosition: spec.objectPosition }}
-                          className="w-full h-full object-cover rounded-[2px]"
+                          className={cn(
+                            "w-full h-full object-cover rounded-[2px]",
+                            !isLowPerf &&
+                              "transition-transform duration-700 ease-studio group-hover:scale-[1.04]"
+                          )}
                         />
                       </div>
                     </div>
@@ -515,8 +564,10 @@ const OffersPackagesSection = React.memo(function OffersPackagesSection({
                     <div className="relative z-10 flex flex-col gap-4">
                       <h3
                         className={cn(
-                          "font-stagheiz text-3xl lg:text-[34px] text-center py-[0.04em]",
-                          isVi ? "leading-[1.16]" : "leading-none"
+                          "font-display font-normal text-[26px] lg:text-[30px] text-center py-[0.04em]",
+                          isVi
+                            ? "leading-[1.22] tracking-normal"
+                            : "leading-[1.1] tracking-[-0.01em]"
                         )}
                       >
                         {pkg.title}
@@ -551,11 +602,15 @@ const OffersPackagesSection = React.memo(function OffersPackagesSection({
                               {row.label}
                             </span>
                             <span
+                              onPointerEnter={(e) => {
+                                if (!isSakugaHoverPointer(e)) return;
+                                fireSakugaShardHover(e.currentTarget, e);
+                              }}
                               className={cn(
-                                "font-mono text-xs lg:text-[13px] font-bold shrink-0 text-right tabular-nums",
+                                "inline-block rounded-md px-1.5 -mx-1.5 py-0.5 font-mono text-xs lg:text-[13px] font-bold shrink-0 text-right tabular-nums transition-colors cursor-default",
                                 isButterPkg
-                                  ? "text-ink"
-                                  : "text-ink dark:text-cream"
+                                  ? "text-ink hover:bg-cream/75"
+                                  : "text-ink hover:bg-butter/70 dark:text-cream dark:hover:bg-butter/20 dark:hover:text-butter"
                               )}
                             >
                               {row.value}
@@ -566,7 +621,7 @@ const OffersPackagesSection = React.memo(function OffersPackagesSection({
 
                       <p
                         className={cn(
-                          "font-sans text-[13px] leading-normal",
+                          "font-sans font-medium text-[13px] leading-[1.5]",
                           isButterPkg
                             ? "text-ink/75"
                             : "text-ink/75 dark:text-cream/75"
@@ -578,33 +633,45 @@ const OffersPackagesSection = React.memo(function OffersPackagesSection({
 
                     <div className="relative z-10 flex flex-col items-center pt-2">
                       <MagneticButton as="div" className="w-full" strength={0.14}>
-                        <Bouton
-                          title={copy.packageCta}
-                          href="/#contact"
-                          variant="primary"
-                          fullWidth
-                          onClick={(e) => {
-                            e.preventDefault();
-                            fireSakugaQuotePick(e.currentTarget);
-                            handleSelectParts([pkg.optionValue]);
+                        <span
+                          data-sakuga-spring
+                          className="inline-flex w-full"
+                          onPointerEnter={(e) => {
+                            if (!isSakugaHoverPointer(e)) return;
+                            fireSakugaCtaHover(e.currentTarget, e);
                           }}
-                        />
+                        >
+                          <Bouton
+                            title={copy.packageCta}
+                            href="/#contact"
+                            variant="primary"
+                            fullWidth
+                            onClick={(e) => {
+                              e.preventDefault();
+                              fireSakugaSuitPackageClick(e.currentTarget, e);
+                              handleSelectParts([pkg.optionValue]);
+                            }}
+                          />
+                        </span>
                       </MagneticButton>
                     </div>
                   </div>
                 </motion.div>
               );
             })}
-          </motion.div>
+          </div>
 
           <motion.div
-            initial={isReducedMotion ? { opacity: 1 } : { opacity: 0, y: 24 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={VIEWPORT}
-            transition={{ duration: isReducedMotion ? 0.01 : 0.75, ease: EASE }}
+            initial={isLowPerf ? false : { opacity: 0.001, y: 24 }}
+            animate={isLowPerf ? { opacity: 1, y: 0 } : undefined}
+            whileInView={isLowPerf ? undefined : { opacity: 1, y: 0 }}
+            viewport={isLowPerf ? undefined : VIEWPORT}
+            transition={
+              isLowPerf ? { duration: 0 } : { duration: 0.75, ease: EASE }
+            }
             className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-14"
           >
-            <div className="rounded-card-lg p-7 sm:p-8 flex flex-col gap-5 bg-cream text-ink dark:bg-night-surface dark:text-cream dark:border dark:border-cream/[0.14]">
+            <div className="rounded-card-lg overflow-visible p-7 sm:p-8 flex flex-col gap-5 bg-cream text-ink border-[1.5px] border-ink shadow-[4px_4px_0_rgba(255,240,166,0.78)] dark:bg-night-surface dark:text-cream dark:border-cream/55 dark:shadow-[4px_4px_0_rgba(255,240,166,0.78)]">
               <div className="flex items-center justify-between gap-3">
                 <span className="font-mono text-[11px] uppercase tracking-eyebrow text-fg/70">
                   {copy.extraOptionsEyebrow}
@@ -617,14 +684,16 @@ const OffersPackagesSection = React.memo(function OffersPackagesSection({
                 {copy.extraOptions.map((opt) => (
                   <div
                     key={opt.label}
-                    className="py-3 flex flex-col sm:flex-row sm:items-baseline justify-between gap-1.5 sm:gap-3"
+                    onPointerEnter={(e) => fireSakugaGiftHover(e.currentTarget, e)}
+                    className="py-3 flex flex-col sm:flex-row sm:items-baseline justify-between gap-1.5 sm:gap-3 rounded-lg px-2 -mx-2 transition-colors hover:bg-taupe/45 dark:hover:bg-night-elevated/70"
                   >
-                    <span className="font-sans text-[15px] font-medium min-w-0 leading-snug text-fg">
+                    <span className="font-sans text-[15px] font-semibold min-w-0 leading-snug text-fg">
                       {opt.label}
                     </span>
                     {opt.href ? (
                       <Link
                         href={opt.href}
+                        data-sakuga-spring
                         data-cursor-kind="open"
                         className="inline-flex items-center gap-1.5 font-sans text-sm font-semibold underline underline-offset-4 sm:shrink-0 sm:text-right leading-snug tabular-nums focus-visible:outline-none focus-visible:ring-2 rounded text-espresso hover:text-ink focus-visible:ring-ink dark:text-butter dark:hover:text-cream dark:focus-visible:ring-butter"
                       >
@@ -632,7 +701,10 @@ const OffersPackagesSection = React.memo(function OffersPackagesSection({
                         <ArrowRight className="w-3.5 h-3.5 shrink-0" />
                       </Link>
                     ) : (
-                      <span className="font-sans text-sm sm:text-right leading-snug tabular-nums text-fg/75">
+                      <span
+                        data-sakuga-spring
+                        className="inline-block font-sans font-medium text-sm sm:text-right leading-snug tabular-nums text-fg/75"
+                      >
                         {opt.value}
                       </span>
                     )}
@@ -641,7 +713,7 @@ const OffersPackagesSection = React.memo(function OffersPackagesSection({
               </div>
             </div>
 
-            <div className="theme-butter-card rounded-card-lg bg-butter text-ink p-7 sm:p-8 flex flex-col justify-between gap-5">
+            <div className="theme-butter-card rounded-card-lg overflow-visible bg-butter text-ink border-[1.5px] border-ink shadow-[4px_4px_0_rgba(255,180,162,0.88)] p-7 sm:p-8 flex flex-col justify-between gap-5">
               <div className="flex flex-col gap-4">
                 <div className="flex items-center justify-between gap-3">
                   <span className="font-mono text-[11px] uppercase tracking-eyebrow text-ink/70">
@@ -655,7 +727,8 @@ const OffersPackagesSection = React.memo(function OffersPackagesSection({
                   {copy.freeGifts.map((gift) => (
                     <li
                       key={gift}
-                      className="flex items-center gap-2.5 rounded-[14px] bg-cream/75 border border-ink/[0.12] px-3.5 py-2.5 font-sans text-sm font-medium text-ink"
+                      onPointerEnter={(e) => fireSakugaGiftHover(e.currentTarget, e)}
+                      className="flex items-center gap-2.5 rounded-[14px] bg-cream/75 border border-ink/[0.14] px-3.5 py-2.5 font-sans text-sm font-semibold text-ink transition-colors hover:bg-cream hover:border-ink/40 cursor-default"
                     >
                       <Check className="w-4 h-4 shrink-0 text-ink" />
                       <span>{gift}</span>
@@ -668,7 +741,7 @@ const OffersPackagesSection = React.memo(function OffersPackagesSection({
                 <span className="font-mono text-[10px] uppercase tracking-eyebrow text-butter">
                   {copy.bonusTag}
                 </span>
-                <p className="font-sans text-sm leading-[1.45] text-cream/90">
+                <p className="font-sans font-medium text-sm leading-[1.48] text-cream/90">
                   {copy.bonusText}
                 </p>
               </div>

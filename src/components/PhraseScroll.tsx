@@ -175,11 +175,11 @@ export default function PhraseScroll({
       className={couleurTexte ? undefined : "text-fg"}
       style={{
         width: "100%",
-        fontFamily: "var(--font-dm-sans), 'DM Sans', sans-serif",
-        fontWeight: 500,
+        fontFamily: 'var(--font-dm-sans), "Quicksand", sans-serif',
+        fontWeight: 600,
         fontSize: `clamp(${minPx}px, 4.2vw, ${tailleMax}px)`,
-        lineHeight: 1.12,
-        letterSpacing: "-0.035em",
+        lineHeight: 1.2,
+        letterSpacing: "-0.02em",
         ...(couleurTexte ? { color: couleurTexte } : {}),
         textAlign: alignement,
         display: "flex",

@@ -417,7 +417,7 @@ export default function MiseAuPoint({
                 gap: 14,
               }}
             >
-              <div className="font-stagheiz text-[clamp(34px,5.4vw,82px)] leading-[1.04] tracking-[-0.03em] vi:leading-[1.14] vi:tracking-[-0.02em]">
+              <div className="font-display font-normal text-[clamp(30px,4.8vw,72px)] leading-[1.1] tracking-[-0.01em] vi:leading-[1.24] vi:tracking-normal py-[0.06em]">
                 {activeTitle}
               </div>
               <div className="font-sans text-[18px] tracking-[-0.01em] opacity-90">
@@ -465,7 +465,7 @@ export default function MiseAuPoint({
                 pointerEvents: "auto",
               }}
             >
-              <div className="font-stagheiz text-[clamp(48px,7vw,104px)] leading-[0.92] tracking-[-0.04em] vi:text-[clamp(34px,5.4vw,82px)] vi:leading-[1.14] vi:tracking-[-0.02em]">
+              <div className="font-display font-normal text-[clamp(38px,5.8vw,86px)] leading-[1.08] tracking-[-0.01em] vi:text-[clamp(30px,4.6vw,68px)] vi:leading-[1.24] vi:tracking-normal py-[0.06em]">
                 {lang === "vi" ? "SẮC NÉT TỪNG ĐƯỜNG MAY." : "SHARP. EVERY STITCH."}
               </div>
               <div className="font-sans text-[20px] tracking-[-0.01em]">
@@ -591,6 +591,7 @@ export default function MiseAuPoint({
               key={i}
               style={{
                 flex: 1,
+                minWidth: 0,
                 display: "flex",
                 flexDirection: "column",
                 alignItems: "center",
@@ -605,7 +606,9 @@ export default function MiseAuPoint({
                 }
               />
               {i % 10 === 0 && (
-                <span className="font-mono text-[10px]">{MARKS[i / 10]}</span>
+                <span className="font-mono text-[10px] whitespace-nowrap leading-none">
+                  {MARKS[i / 10]}
+                </span>
               )}
             </div>
           ))}

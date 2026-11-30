@@ -273,7 +273,7 @@ export default function ShowcaseLightbox({
                   <span className="font-mono text-[11px] uppercase tracking-eyebrow text-ink/70 dark:text-cream/70">
                     {activeItem.eyebrow}
                   </span>
-                  <h3 className="font-stagheiz text-[28px] sm:text-[34px] leading-none vi:leading-[1.16] tracking-[-0.015em] text-ink dark:text-cream py-[0.04em]">
+                  <h3 className="font-display font-normal text-[24px] sm:text-[30px] leading-[1.14] vi:leading-[1.24] tracking-[-0.01em] vi:tracking-normal text-ink dark:text-cream py-[0.06em]">
                     {activeItem.title}
                   </h3>
                   {activeItem.tags.length > 0 && (

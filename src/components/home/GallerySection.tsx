@@ -14,6 +14,16 @@ import type {
   HomeLocaleCopy,
 } from "@/lib/homeCopy";
 import { isModifiedClick } from "@/lib/sectionScroll";
+import {
+  fireSakugaCardHover,
+  fireSakugaCtaHover,
+  fireSakugaImageClick,
+  fireSakugaImageHover,
+  fireSakugaPrimarySplashHover,
+  fireSakugaQuotePick,
+  fireSakugaTabSwitch,
+  isSakugaHoverPointer,
+} from "@/lib/sakuga";
 import type { Lang } from "@/components/LanguageProvider";
 import { cn } from "@/lib/cn";
 
@@ -23,7 +33,7 @@ const VIEWPORT = { once: true, amount: 0.15 } as const;
 const EYEBROW_CLASS =
   "font-mono text-[11px] md:text-xs desktop:text-[13px] uppercase tracking-eyebrow text-fg/70";
 const BODY_COPY_CLASS =
-  "font-sans text-base md:text-[17px] leading-[1.55] tracking-[-0.01em]";
+  "font-sans font-medium text-base md:text-[17px] leading-[1.58]";
 const GALLERY_TILE_BASE =
   "group relative h-[300px] sm:h-[364px] rounded-card overflow-hidden shrink-0 cursor-pointer bg-surface-alt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-ink focus-visible:ring-offset-cream dark:focus-visible:ring-butter dark:focus-visible:ring-offset-night";
 const GALLERY_ZOOM_BADGE_CLASS =
@@ -218,7 +228,8 @@ function SmoothTicker({
   className?: string;
   scrollBoostRef?: React.MutableRefObject<ScrollBoostState>;
 }) {
-  const { isReducedMotion } = useDeviceTier();
+  const { tier, isReducedMotion } = useDeviceTier();
+  const isLowPerf = tier === "low" || tier === "reduced-motion" || isReducedMotion;
   const containerRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const groupRef = useRef<HTMLDivElement>(null);
@@ -230,11 +241,11 @@ function SmoothTicker({
   const offsetRef = useRef(0);
   const groupWidthRef = useRef(0);
 
-  const isActive = !isReducedMotion && !paused && isInView && !isDocHidden;
+  const isActive = !isLowPerf && !paused && isInView && !isDocHidden;
 
   useEffect(() => {
     const el = groupRef.current;
-    if (!el || isReducedMotion) return;
+    if (!el || isLowPerf) return;
     const measure = () => {
       groupWidthRef.current = el.getBoundingClientRect().width;
     };
@@ -242,7 +253,7 @@ function SmoothTicker({
     const ro = new ResizeObserver(measure);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [isReducedMotion]);
+  }, [isLowPerf]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -305,7 +316,7 @@ function SmoothTicker({
     trackRef.current.style.transform = `translate3d(${x}px, 0, 0)`;
   };
 
-  if (isReducedMotion) {
+  if (isLowPerf) {
     return (
       <div className={cn("w-full overflow-x-auto no-scrollbar px-5 md:px-14", className)}>
         <div className="flex items-center w-max" style={{ gap: `${gap}px` }}>
@@ -327,13 +338,7 @@ function SmoothTicker({
       }}
     >
       {isActive && <TickerLoop onFrame={handleFrame} />}
-      <div
-        ref={trackRef}
-        className={cn(
-          "flex items-center w-max",
-          isActive && "will-change-transform"
-        )}
-      >
+      <div ref={trackRef} className="flex items-center w-max">
         <div
           ref={groupRef}
           className="flex items-center shrink-0"
@@ -377,7 +382,8 @@ function GallerySection({
 }: GallerySectionProps) {
   const isVi = lang === "vi";
   const { lenis } = useSmoothScroll();
-  const { isReducedMotion } = useDeviceTier();
+  const { tier, isTouch, isReducedMotion } = useDeviceTier();
+  const isLowPerf = tier === "low" || tier === "reduced-motion" || isReducedMotion;
 
   const [galleryFilter, setGalleryFilter] = useState<GalleryFilterId>("all");
   const [galleryPaused, setGalleryPaused] = useState(false);
@@ -385,6 +391,31 @@ function GallerySection({
   const sectionRef = useRef<HTMLElement>(null);
   const isSectionVisibleRef = useRef(false);
   const scrollBoostRef = useRef<ScrollBoostState>({ value: 0, updatedAt: 0 });
+  const lastPointerRef = useRef<{ x: number; y: number; t: number }>({
+    x: 0,
+    y: 0,
+    t: 0,
+  });
+
+  const handleSectionPointerMove = (e: React.PointerEvent<HTMLElement>) => {
+    lastPointerRef.current = {
+      x: e.clientX,
+      y: e.clientY,
+      t: performance.now(),
+    };
+  };
+
+  const getPointerMetrics = (e: React.PointerEvent<HTMLElement>) => {
+    if (isLowPerf) return { speed: 0, dir: Math.PI };
+    const last = lastPointerRef.current;
+    const dt = performance.now() - last.t;
+    const speed =
+      last.t > 0 && dt > 0 && dt < 120
+        ? (Math.hypot(e.clientX - last.x, e.clientY - last.y) / dt) * 1000
+        : 0;
+    const dir = Math.atan2(last.y - e.clientY, last.x - e.clientX);
+    return { speed, dir };
+  };
 
   useEffect(() => {
     const section = sectionRef.current;
@@ -403,7 +434,7 @@ function GallerySection({
   }, []);
 
   useEffect(() => {
-    if (isReducedMotion || typeof window === "undefined") {
+    if (isLowPerf || typeof window === "undefined") {
       scrollBoostRef.current = { value: 0, updatedAt: 0 };
       return;
     }
@@ -480,14 +511,16 @@ function GallerySection({
     <section
       ref={sectionRef}
       id="galerie"
+      onPointerMove={!isTouch && !isLowPerf ? handleSectionPointerMove : undefined}
       className="scroll-mt-24 w-full py-24 md:py-[140px] border-t border-fg/[0.16] overflow-hidden"
     >
       <div className="max-w-site mx-auto px-5 md:px-14 mb-10">
         <motion.div
-          initial={isReducedMotion ? { opacity: 1 } : { opacity: 0, y: 12 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={VIEWPORT}
-          transition={{ duration: isReducedMotion ? 0.01 : 0.85, ease: EASE }}
+          initial={isLowPerf ? false : { opacity: 0.001, y: 12 }}
+          animate={isLowPerf ? { opacity: 1, y: 0 } : undefined}
+          whileInView={isLowPerf ? undefined : { opacity: 1, y: 0 }}
+          viewport={isLowPerf ? undefined : VIEWPORT}
+          transition={isLowPerf ? { duration: 0 } : { duration: 0.85, ease: EASE }}
           className="flex items-center justify-between mb-6"
         >
           <span className={EYEBROW_CLASS}>{copy.galleryEyebrow}</span>
@@ -499,21 +532,22 @@ function GallerySection({
             text={copy.galleryTitle}
             as="h2"
             className={cn(
-              "font-stagheiz max-w-[820px] text-fg",
+              "font-display font-normal max-w-[820px] text-fg",
               isVi
-                ? "text-4xl md:text-[56px] leading-[1.16] tracking-[-0.02em] py-[0.06em]"
-                : "text-[44px] md:text-[68px] leading-[0.95] tracking-[-0.005em]"
+                ? "text-[30px] md:text-[48px] leading-[1.24] tracking-normal py-[0.06em]"
+                : "text-[36px] md:text-[56px] leading-[1.1] tracking-[-0.01em]"
             )}
           />
           <motion.p
-            initial={isReducedMotion ? { opacity: 1 } : { opacity: 0, y: 24 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={VIEWPORT}
-            transition={{
-              duration: isReducedMotion ? 0.01 : 0.85,
-              delay: isReducedMotion ? 0 : 0.15,
-              ease: EASE,
-            }}
+            initial={isLowPerf ? false : { opacity: 0.001, y: 24 }}
+            animate={isLowPerf ? { opacity: 1, y: 0 } : undefined}
+            whileInView={isLowPerf ? undefined : { opacity: 1, y: 0 }}
+            viewport={isLowPerf ? undefined : VIEWPORT}
+            transition={
+              isLowPerf
+                ? { duration: 0 }
+                : { duration: 0.85, delay: 0.15, ease: EASE }
+            }
             className={cn(
               BODY_COPY_CLASS,
               "max-w-[390px] shrink-0 text-ink/70 dark:text-cream/75"
@@ -532,11 +566,17 @@ function GallerySection({
                   key={chip.id}
                   type="button"
                   aria-pressed={active}
-                  onClick={() => setGalleryFilter(chip.id)}
+                  onClick={(e) => {
+                    fireSakugaTabSwitch(
+                      e.currentTarget,
+                      document.documentElement.dataset.theme === "dark"
+                    );
+                    setGalleryFilter(chip.id);
+                  }}
                   className={cn(
-                    "min-h-10 px-4 py-2 rounded-full border font-mono text-xs uppercase tracking-wider transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-ink focus-visible:ring-offset-cream dark:focus-visible:ring-butter dark:focus-visible:ring-offset-night",
+                    "min-h-10 px-4 py-2 rounded-full border font-mono text-xs uppercase tracking-wider transition-colors cursor-pointer active:scale-x-[1.04] active:scale-y-[0.94] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-ink focus-visible:ring-offset-cream dark:focus-visible:ring-butter dark:focus-visible:ring-offset-night",
                     active
-                      ? "bg-ink border-ink text-cream dark:bg-butter dark:border-butter dark:text-ink"
+                      ? "bg-ink border-ink text-cream shadow-[2px_2px_0_rgba(17,22,34,0.35)] dark:bg-butter dark:border-butter dark:text-ink dark:shadow-[2px_2px_0_#111622]"
                       : "bg-cream border-ink/25 text-ink hover:bg-taupe dark:bg-night-surface dark:border-cream/25 dark:text-cream dark:hover:bg-night-elevated"
                   )}
                 >
@@ -546,7 +586,7 @@ function GallerySection({
             })}
           </div>
 
-          {galleryFilter === "all" && !isReducedMotion && (
+          {galleryFilter === "all" && !isLowPerf && (
             <MagneticButton as="span" strength={0.15}>
               <button
                 type="button"
@@ -554,7 +594,17 @@ function GallerySection({
                 aria-label={
                   galleryPaused ? copy.galleryPlayAria : copy.galleryPauseAria
                 }
-                onClick={() => setGalleryPaused((p) => !p)}
+                onPointerEnter={(e) => {
+                  if (!isSakugaHoverPointer(e)) return;
+                  fireSakugaCtaHover(e.currentTarget, false);
+                }}
+                onClick={(e) => {
+                  fireSakugaTabSwitch(
+                    e.currentTarget,
+                    document.documentElement.dataset.theme === "dark"
+                  );
+                  setGalleryPaused((p) => !p);
+                }}
                 className="theme-butter-card inline-flex items-center gap-2 min-h-10 px-4 py-2 rounded-full border-[1.5px] bg-butter/85 hover:bg-butter text-ink font-mono text-xs uppercase tracking-wider transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 border-ink focus-visible:ring-ink focus-visible:ring-offset-cream dark:border-butter dark:focus-visible:ring-butter dark:focus-visible:ring-offset-night"
               >
                 {galleryPaused ? (
@@ -590,7 +640,15 @@ function GallerySection({
                     type="button"
                     tabIndex={isClone ? -1 : 0}
                     data-cursor-kind="inspect"
-                    onClick={() => onOpenPhoto(allShowcaseItems, idx)}
+                    onPointerEnter={(e) => {
+                      if (!isSakugaHoverPointer(e)) return;
+                      const { speed, dir } = getPointerMetrics(e);
+                      fireSakugaImageHover(e.currentTarget, speed, dir);
+                    }}
+                    onClick={(e) => {
+                      fireSakugaImageClick(e.currentTarget);
+                      onOpenPhoto(allShowcaseItems, idx);
+                    }}
                     aria-label={item.title}
                     className={cn(GALLERY_TILE_BASE, meta.marqueeSizeClass)}
                   >
@@ -602,7 +660,11 @@ function GallerySection({
                       width={meta.width}
                       height={meta.height}
                       style={{ objectPosition: pos }}
-                      className="w-full h-full object-cover transition-transform duration-500 ease-studio group-hover:scale-[1.035]"
+                      className={cn(
+                        "w-full h-full object-cover",
+                        !isLowPerf &&
+                          "transition-transform duration-500 ease-studio group-hover:scale-[1.035]"
+                      )}
                     />
                     <span aria-hidden="true" className={GALLERY_ZOOM_BADGE_CLASS}>
                       <ZoomIn className="w-4 h-4" />
@@ -627,10 +689,10 @@ function GallerySection({
                 <React.Fragment key={idx}>
                   <span
                     className={cn(
-                      "font-stagheiz text-[44px] md:text-[68px] whitespace-nowrap select-none shrink-0 text-fg py-[0.04em]",
+                      "font-display font-normal text-[36px] md:text-[56px] whitespace-nowrap select-none shrink-0 text-fg py-[0.06em]",
                       isVi
-                        ? "leading-[1.16] tracking-[-0.02em]"
-                        : "leading-[0.95] tracking-[-0.005em]"
+                        ? "leading-[1.22] tracking-normal"
+                        : "leading-[1.1] tracking-[-0.01em]"
                     )}
                   >
                     {word}
@@ -658,12 +720,18 @@ function GallerySection({
                     type="button"
                     tabIndex={isClone ? -1 : 0}
                     data-cursor-kind="inspect"
-                    onClick={() =>
+                    onPointerEnter={(e) => {
+                      if (!isSakugaHoverPointer(e)) return;
+                      const { speed, dir } = getPointerMetrics(e);
+                      fireSakugaImageHover(e.currentTarget, speed, dir);
+                    }}
+                    onClick={(e) => {
+                      fireSakugaImageClick(e.currentTarget);
                       onOpenPhoto(
                         allShowcaseItems,
                         copy.galleryRow1.length + idx
-                      )
-                    }
+                      );
+                    }}
                     aria-label={item.title}
                     className={cn(GALLERY_TILE_BASE, meta.marqueeSizeClass)}
                   >
@@ -675,7 +743,11 @@ function GallerySection({
                       width={meta.width}
                       height={meta.height}
                       style={{ objectPosition: pos }}
-                      className="w-full h-full object-cover transition-transform duration-500 ease-studio group-hover:scale-[1.035]"
+                      className={cn(
+                        "w-full h-full object-cover",
+                        !isLowPerf &&
+                          "transition-transform duration-500 ease-studio group-hover:scale-[1.035]"
+                      )}
                     />
                     <span aria-hidden="true" className={GALLERY_ZOOM_BADGE_CLASS}>
                       <ZoomIn className="w-4 h-4" />
@@ -696,10 +768,24 @@ function GallerySection({
                 <button
                   type="button"
                   data-cursor-kind="inspect"
-                  onClick={() => onOpenPhoto(filteredShowcaseItems, idx)}
-                  className="group relative w-full rounded-card overflow-hidden text-left cursor-pointer border bg-surface-alt border-fg/15 shadow-card hover:shadow-card-hover transition-shadow duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-ink focus-visible:ring-offset-cream dark:focus-visible:ring-butter dark:focus-visible:ring-offset-night flex flex-col"
+                  onPointerEnter={(e) => {
+                    if (!isSakugaHoverPointer(e)) return;
+                    fireSakugaCardHover(e.currentTarget, e.clientX);
+                  }}
+                  onClick={(e) => {
+                    fireSakugaImageClick(e.currentTarget);
+                    onOpenPhoto(filteredShowcaseItems, idx);
+                  }}
+                  className="group relative w-full rounded-card overflow-hidden text-left cursor-pointer border-[1.5px] bg-surface-alt border-ink/85 shadow-[4px_4px_0_#111622] hover:border-ink hover:shadow-[6px_6px_0_#111622] dark:border-cream/55 dark:shadow-[4px_4px_0_rgba(255,240,166,0.78)] dark:hover:border-butter dark:hover:shadow-[6px_6px_0_#fff0a6] transition-[box-shadow,border-color] duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-ink focus-visible:ring-offset-cream dark:focus-visible:ring-butter dark:focus-visible:ring-offset-night flex flex-col"
                 >
-                  <div className={cn("relative w-full overflow-hidden", meta.gridAspectClass)}>
+                  <div
+                    onPointerEnter={(e) => {
+                      if (!isSakugaHoverPointer(e)) return;
+                      const { speed, dir } = getPointerMetrics(e);
+                      fireSakugaImageHover(e.currentTarget, speed, dir);
+                    }}
+                    className={cn("relative w-full overflow-hidden", meta.gridAspectClass)}
+                  >
                     <img
                       src={item.src}
                       alt={item.alt}
@@ -708,7 +794,11 @@ function GallerySection({
                       width={meta.width}
                       height={meta.height}
                       style={{ objectPosition: pos }}
-                      className="w-full h-full object-cover transition-transform duration-500 ease-studio group-hover:scale-[1.035]"
+                      className={cn(
+                        "w-full h-full object-cover",
+                        !isLowPerf &&
+                          "transition-transform duration-500 ease-studio group-hover:scale-[1.035]"
+                      )}
                     />
                     <span
                       aria-hidden="true"
@@ -722,7 +812,7 @@ function GallerySection({
                       <div className="font-mono text-[10px] uppercase tracking-eyebrow text-fg/70 dark:text-butter/90 truncate">
                         {item.eyebrow}
                       </div>
-                      <div className="font-sans text-[15px] font-semibold leading-tight text-fg truncate mt-0.5">
+                      <div className="font-sans text-[15px] font-semibold leading-snug text-fg truncate mt-0.5">
                         {item.title}
                       </div>
                     </div>
@@ -737,17 +827,17 @@ function GallerySection({
         </div>
       ) : (
         <div className="max-w-site mx-auto px-5 md:px-14">
-          <div className="rounded-card-lg border p-8 sm:p-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6 bg-taupe border-ink/[0.16] dark:bg-night-surface dark:border-cream/[0.16]">
+          <div className="rounded-card-lg border-[1.5px] p-8 sm:p-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6 bg-taupe border-ink/85 shadow-[5px_5px_0_#111622] dark:bg-night-surface dark:border-cream/55 dark:shadow-[5px_5px_0_rgba(255,240,166,0.78)]">
             <div className="flex flex-col gap-3 max-w-[680px]">
               <h3
                 className={cn(
-                  "font-stagheiz text-[28px] sm:text-[34px] text-fg py-[0.04em]",
-                  isVi ? "leading-[1.16]" : "leading-[1.02]"
+                  "font-display font-normal text-[24px] sm:text-[30px] text-fg py-[0.04em]",
+                  isVi ? "leading-[1.24] tracking-normal" : "leading-[1.12] tracking-[-0.01em]"
                 )}
               >
                 {copy.galleryEmptyFullsuit.title}
               </h3>
-              <p className="font-sans text-base leading-[1.55] text-fg/80">
+              <p className="font-sans font-medium text-base leading-[1.58] text-fg/80">
                 {copy.galleryEmptyFullsuit.desc}
               </p>
             </div>
@@ -755,7 +845,18 @@ function GallerySection({
               <MagneticButton as="span" strength={0.18}>
                 <button
                   type="button"
-                  onClick={handleRequestFullsuitQuote}
+                  onPointerEnter={(e) => {
+                    if (!isSakugaHoverPointer(e)) return;
+                    fireSakugaPrimarySplashHover(
+                      e.currentTarget,
+                      true,
+                      document.documentElement.dataset.theme === "dark"
+                    );
+                  }}
+                  onClick={(e) => {
+                    fireSakugaQuotePick(e.currentTarget);
+                    handleRequestFullsuitQuote();
+                  }}
                   className="inline-flex items-center gap-2 rounded-full px-5 py-3 font-sans text-sm font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 bg-ink hover:bg-espresso text-cream focus-visible:ring-ink focus-visible:ring-offset-taupe dark:bg-butter dark:hover:bg-cream dark:text-ink dark:focus-visible:ring-butter dark:focus-visible:ring-offset-night-surface"
                 >
                   <span>{copy.galleryEmptyFullsuit.ctaQuote}</span>
@@ -764,6 +865,13 @@ function GallerySection({
               </MagneticButton>
               <a
                 href="/#offres"
+                onPointerEnter={(e) => {
+                  if (!isSakugaHoverPointer(e)) return;
+                  fireSakugaCtaHover(
+                    e.currentTarget,
+                    document.documentElement.dataset.theme === "dark"
+                  );
+                }}
                 onClick={(e) => {
                   if (!isModifiedClick(e)) {
                     e.preventDefault();
@@ -776,7 +884,13 @@ function GallerySection({
               </a>
               <button
                 type="button"
-                onClick={() => setGalleryFilter("all")}
+                onClick={(e) => {
+                  fireSakugaTabSwitch(
+                    e.currentTarget,
+                    document.documentElement.dataset.theme === "dark"
+                  );
+                  setGalleryFilter("all");
+                }}
                 className="font-mono text-xs uppercase tracking-wider underline underline-offset-4 px-2 py-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 rounded text-fg focus-visible:ring-ink dark:focus-visible:ring-butter"
               >
                 {copy.galleryEmptyFullsuit.ctaShowAll}

@@ -14,7 +14,13 @@ import ScrollWordReveal from "@/components/motion/ScrollWordReveal";
 import type { Lang } from "@/components/LanguageProvider";
 import type { HomeLocaleCopy } from "@/lib/homeCopy";
 import { useDeviceTier } from "@/lib/deviceTier";
-import { fireSakugaTabSwitch } from "@/lib/sakuga";
+import {
+  fireSakugaCardHover,
+  fireSakugaImageClick,
+  fireSakugaImageHover,
+  fireSakugaTabSwitch,
+  isSakugaHoverPointer,
+} from "@/lib/sakuga";
 import { cn } from "@/lib/cn";
 
 export interface SpeciesShowcaseSectionProps {
@@ -31,7 +37,7 @@ const EYEBROW_CLASS =
 const CONTACT_EYEBROW_CLASS =
   "font-mono text-[11px] md:text-xs desktop:text-[13px] uppercase tracking-eyebrow text-cream/75";
 const BODY_COPY_CLASS =
-  "font-sans text-base md:text-[17px] leading-[1.55] tracking-[-0.01em]";
+  "font-sans font-medium text-base md:text-[17px] leading-[1.58]";
 
 const SURFACE_BG_CLASS: Record<string, string> = {
   "#f5f8fc": "bg-cream dark:bg-night-surface",
@@ -144,6 +150,7 @@ function WhyStageFrame({
   onSelectSlide,
   barScale,
   reducedMotion,
+  isLowPerf,
 }: {
   lang: Lang;
   currentIdx: number;
@@ -151,6 +158,7 @@ function WhyStageFrame({
   onSelectSlide: (idx: number) => void;
   barScale?: MotionValue<number>;
   reducedMotion: boolean;
+  isLowPerf: boolean;
 }) {
   const currentSlide = WHY_SLIDES[currentIdx] ?? WHY_SLIDES[0];
   const surTitre = lang === "vi" ? "[Vì sao chọn FluffNii]" : "[Why a FluffNii suit]";
@@ -224,10 +232,10 @@ function WhyStageFrame({
       </div>
 
       <div className="relative z-[4] flex flex-col items-center justify-center text-center gap-3 my-auto">
-        <div className="font-sans font-medium text-[clamp(18px,2.2vw,28px)] tracking-[-0.02em] text-cream/90">
+        <div className="font-sans font-semibold text-[clamp(18px,2.2vw,26px)] tracking-[-0.01em] text-cream/90">
           {prefixe}
         </div>
-        <div className="font-stagheiz relative min-h-[1.2em] flex items-center justify-center text-butter text-[clamp(42px,8.5vw,124px)] leading-[0.96] tracking-[-0.04em] vi:leading-[1.18] vi:tracking-[-0.015em] py-[0.06em]">
+        <div className="font-display font-normal relative min-h-[1.25em] flex items-center justify-center text-butter text-[clamp(34px,6.8vw,96px)] leading-[1.1] tracking-[-0.01em] vi:leading-[1.22] vi:tracking-normal py-[0.08em]">
           <AnimatePresence mode="wait">
             <motion.span
               key={currentIdx}
@@ -257,9 +265,12 @@ function WhyStageFrame({
                 }}
                 aria-pressed={isSelected}
                 className={cn(
-                  "px-3.5 py-1.5 rounded-full border backdrop-blur-[8px] font-mono text-[11px] tracking-wider uppercase transition-[colors,transform] duration-200 cursor-pointer active:scale-x-[1.06] active:scale-y-[0.92] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter focus-visible:ring-offset-2 focus-visible:ring-offset-ink",
+                  "px-3.5 py-1.5 rounded-full border font-mono text-[11px] tracking-wider uppercase transition-[colors,transform] duration-200 cursor-pointer active:scale-x-[1.06] active:scale-y-[0.92] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter focus-visible:ring-offset-2 focus-visible:ring-offset-ink",
+                  !isLowPerf && "backdrop-blur-[8px]",
                   isSelected
                     ? "border-butter bg-butter/[0.16] text-butter"
+                    : isLowPerf
+                    ? "border-cream/[0.28] bg-ink/80 text-cream/75 hover:border-cream/55 hover:text-cream"
                     : "border-cream/[0.28] bg-ink/50 text-cream/75 hover:border-cream/55 hover:text-cream"
                 )}
               >
@@ -339,6 +350,7 @@ function WhyScrollStage({
           onSelectSlide={(i) => setLockedSlide((prev) => (prev === i ? null : i))}
           barScale={barScale}
           reducedMotion={reducedMotion}
+          isLowPerf={false}
         />
       </div>
     </div>
@@ -347,10 +359,10 @@ function WhyScrollStage({
 
 function WhyShowcaseStage({ lang }: { lang: Lang }) {
   const { tier, isReducedMotion } = useDeviceTier();
-  const useStaticStage = isReducedMotion || tier === "low";
+  const isLowPerf = tier === "low" || tier === "reduced-motion" || isReducedMotion;
   const [staticIdx, setStaticIdx] = useState(0);
 
-  if (useStaticStage) {
+  if (isLowPerf) {
     return (
       <WhyStageFrame
         lang={lang}
@@ -358,6 +370,7 @@ function WhyShowcaseStage({ lang }: { lang: Lang }) {
         lockedSlide={staticIdx}
         onSelectSlide={setStaticIdx}
         reducedMotion={isReducedMotion}
+        isLowPerf={true}
       />
     );
   }
@@ -370,11 +383,37 @@ function SpeciesShowcaseSection({
   lang,
 }: SpeciesShowcaseSectionProps) {
   const isVi = lang === "vi";
-  const { isReducedMotion } = useDeviceTier();
+  const { tier, isTouch, isReducedMotion } = useDeviceTier();
+  const isLowPerf = tier === "low" || tier === "reduced-motion" || isReducedMotion;
   const [hoveredFanIdx, setHoveredFanIdx] = useState<number | null>(null);
   const [lockedFanIdx, setLockedFanIdx] = useState<number | null>(null);
   const [mobileActiveIdx, setMobileActiveIdx] = useState(0);
   const mobileTrackRef = useRef<HTMLDivElement>(null);
+  const lastPointerRef = useRef<{ x: number; y: number; t: number }>({
+    x: 0,
+    y: 0,
+    t: 0,
+  });
+
+  const handleTrackPointerMove = (e: React.PointerEvent<HTMLElement>) => {
+    lastPointerRef.current = {
+      x: e.clientX,
+      y: e.clientY,
+      t: performance.now(),
+    };
+  };
+
+  const getPointerMetrics = (e: React.PointerEvent<HTMLElement>) => {
+    if (isLowPerf) return { speed: 0, dir: Math.PI };
+    const last = lastPointerRef.current;
+    const dt = performance.now() - last.t;
+    const speed =
+      last.t > 0 && dt > 0 && dt < 120
+        ? (Math.hypot(e.clientX - last.x, e.clientY - last.y) / dt) * 1000
+        : 0;
+    const dir = Math.atan2(last.y - e.clientY, last.x - e.clientX);
+    return { speed, dir };
+  };
 
   const activeDesktopIdx = lockedFanIdx ?? hoveredFanIdx;
 
@@ -413,19 +452,27 @@ function SpeciesShowcaseSection({
     setMobileActiveIdx(closest);
   };
 
+  const isButterCard = (bg: string) => bg.toLowerCase() === "#fff0a6";
+
   return (
     <>
       <section
         id="pour-qui"
+        onPointerMove={!isTouch && !isLowPerf ? handleTrackPointerMove : undefined}
         className="scroll-mt-24 w-full border-t py-24 md:py-[140px] overflow-x-clip bg-taupe/45 border-ink/[0.16] dark:bg-night-surface dark:border-cream/[0.16]"
       >
         <div className="max-w-site mx-auto px-5 md:px-14">
           <div className="flex flex-col items-center text-center gap-4 mb-12 md:mb-16">
             <motion.span
-              initial={isReducedMotion ? false : { opacity: 0, y: 12 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={VIEWPORT}
-              transition={{ duration: isReducedMotion ? 0 : 0.85, delay: 0, ease: EASE }}
+              initial={isLowPerf ? false : { opacity: 0.001, y: 12 }}
+              animate={isLowPerf ? { opacity: 1, y: 0 } : undefined}
+              whileInView={isLowPerf ? undefined : { opacity: 1, y: 0 }}
+              viewport={isLowPerf ? undefined : VIEWPORT}
+              transition={
+                isLowPerf
+                  ? { duration: 0 }
+                  : { duration: 0.85, delay: 0, ease: EASE }
+              }
               className={EYEBROW_CLASS}
             >
               {copy.whoEyebrow}
@@ -434,18 +481,23 @@ function SpeciesShowcaseSection({
               as="h2"
               text={copy.whoTitle}
               className={cn(
-                "font-stagheiz max-w-[900px] text-fg",
+                "font-display font-normal max-w-[920px] text-fg",
                 isVi
-                  ? "text-4xl sm:text-[52px] md:text-[64px] leading-[1.18] tracking-[-0.015em]"
-                  : "text-[44px] sm:text-[64px] md:text-[80px] leading-[0.94]"
+                  ? "text-[30px] sm:text-[44px] md:text-[54px] leading-[1.24] tracking-normal py-[0.06em]"
+                  : "text-[36px] sm:text-[52px] md:text-[64px] leading-[1.1] tracking-[-0.01em]"
               )}
             />
             <motion.p
-              initial={isReducedMotion ? false : { opacity: 0, y: 16 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={VIEWPORT}
-              transition={{ duration: isReducedMotion ? 0 : 0.85, delay: 0, ease: EASE }}
-              className="font-sans text-[17px] md:text-[19px] leading-[1.55] max-w-[640px] text-ink/75 dark:text-cream/75"
+              initial={isLowPerf ? false : { opacity: 0.001, y: 16 }}
+              animate={isLowPerf ? { opacity: 1, y: 0 } : undefined}
+              whileInView={isLowPerf ? undefined : { opacity: 1, y: 0 }}
+              viewport={isLowPerf ? undefined : VIEWPORT}
+              transition={
+                isLowPerf
+                  ? { duration: 0 }
+                  : { duration: 0.85, delay: 0, ease: EASE }
+              }
+              className="font-sans font-medium text-[17px] md:text-[19px] leading-[1.58] max-w-[640px] text-ink/75 dark:text-cream/75"
             >
               {copy.whoDesc}
             </motion.p>
@@ -458,6 +510,11 @@ function SpeciesShowcaseSection({
                   const slotTops = [48, 12, 0, 12, 48];
                   const tone = cardToneClasses(card.bg, card.dark);
                   const isCardActive = activeDesktopIdx === i;
+                  const stickerShadowClass = isButterCard(card.bg)
+                    ? "border-[1.5px] border-ink shadow-[5px_5px_0_#111622] hover:shadow-[7px_7px_0_#111622]"
+                    : card.dark
+                    ? "border-[1.5px] border-ink shadow-[5px_5px_0_#111622] dark:border-cream/55 dark:shadow-[5px_5px_0_rgba(255,240,166,0.78)]"
+                    : "border-[1.5px] border-ink/85 shadow-[5px_5px_0_#111622] dark:border-cream/55 dark:shadow-[5px_5px_0_rgba(255,240,166,0.78)]";
                   const spec = SPECIES_IMAGE_SPECS[card.img] ?? {
                     width: 760,
                     height: 1013,
@@ -466,16 +523,25 @@ function SpeciesShowcaseSection({
                   return (
                     <motion.div
                       key={card.num}
-                      initial={isReducedMotion ? false : { opacity: 0, y: 50 }}
-                      whileInView={{ opacity: 1, y: 0 }}
-                      viewport={VIEWPORT}
-                      transition={{
-                        duration: isReducedMotion ? 0 : 0.85,
-                        delay: isReducedMotion ? 0 : i * 0.08,
-                        ease: EASE,
-                      }}
+                      initial={isLowPerf ? false : { opacity: 0.001, y: 50 }}
+                      animate={isLowPerf ? { opacity: 1, y: 0 } : undefined}
+                      whileInView={isLowPerf ? undefined : { opacity: 1, y: 0 }}
+                      viewport={isLowPerf ? undefined : VIEWPORT}
+                      transition={
+                        isLowPerf
+                          ? { duration: 0 }
+                          : {
+                              duration: 0.85,
+                              delay: i * 0.08,
+                              ease: EASE,
+                            }
+                      }
                       onMouseEnter={() => setHoveredFanIdx(i)}
                       onMouseLeave={() => setHoveredFanIdx(null)}
+                      onPointerEnter={(e) => {
+                        if (!isSakugaHoverPointer(e)) return;
+                        fireSakugaCardHover(e.currentTarget, e.clientX);
+                      }}
                       className="absolute w-[300px] min-h-[556px]"
                       style={{
                         left: i * 228,
@@ -489,12 +555,14 @@ function SpeciesShowcaseSection({
                         aria-pressed={lockedFanIdx === i}
                         aria-label={`${card.num} ${card.title}`}
                         data-cursor-kind="inspect"
-                        onClick={() =>
-                          setLockedFanIdx((prev) => (prev === i ? null : i))
-                        }
+                        onClick={(e) => {
+                          fireSakugaImageClick(e.currentTarget);
+                          setLockedFanIdx((prev) => (prev === i ? null : i));
+                        }}
                         onKeyDown={(e) => {
                           if (e.key === "Enter" || e.key === " ") {
                             e.preventDefault();
+                            fireSakugaImageClick(e.currentTarget);
                             setLockedFanIdx((prev) => (prev === i ? null : i));
                           }
                         }}
@@ -504,13 +572,19 @@ function SpeciesShowcaseSection({
                             ? { rotate: 0, y: -32, scale: 1.035 }
                             : { rotate: card.rot, y: 0, scale: 1 }
                         }
-                        transition={{ duration: isReducedMotion ? 0 : 0.45, ease: EASE }}
+                        transition={{ duration: isLowPerf ? 0.12 : 0.45, ease: EASE }}
                         className={cn(
-                          "w-[300px] min-h-[556px] text-left rounded-card p-2.5 pb-5 flex flex-col justify-start overflow-hidden cursor-pointer dark:border dark:border-cream/15 shadow-[-24px_30px_40px_-24px_rgba(30,53,87,0.48)] dark:shadow-[-24px_30px_40px_-24px_rgba(0,0,0,0.65)] focus-ring",
+                          "w-[300px] min-h-[556px] text-left rounded-card p-2.5 pb-5 flex flex-col justify-start overflow-hidden cursor-pointer transition-shadow duration-200 focus-ring",
+                          stickerShadowClass,
                           tone.surface
                         )}
                       >
                         <div
+                          onPointerEnter={(e) => {
+                            if (!isSakugaHoverPointer(e)) return;
+                            const { speed, dir } = getPointerMetrics(e);
+                            fireSakugaImageHover(e.currentTarget, speed, dir);
+                          }}
                           className={cn(
                             "w-full aspect-[4/5] rounded-xl overflow-hidden shrink-0",
                             tone.mediaBg
@@ -544,17 +618,17 @@ function SpeciesShowcaseSection({
                           </span>
                           <h3
                             className={cn(
-                              "font-stagheiz",
+                              "font-display font-normal",
                               isVi
-                                ? "text-[19px] md:text-[21px] leading-[1.18] tracking-[-0.015em]"
-                                : "text-[22px] md:text-[24px] leading-[0.98] tracking-[-0.04em]"
+                                ? "text-[18px] md:text-[20px] leading-[1.24] tracking-normal py-[0.02em]"
+                                : "text-[20px] md:text-[22px] leading-[1.12] tracking-[-0.01em]"
                             )}
                           >
                             {card.title}
                           </h3>
                           <p
                             className={cn(
-                              "font-sans text-[14.5px] leading-[1.45]",
+                              "font-sans font-medium text-[14.5px] leading-[1.48]",
                               tone.desc
                             )}
                           >
@@ -576,7 +650,10 @@ function SpeciesShowcaseSection({
                     key={card.num}
                     type="button"
                     onClick={(e) => {
-                      fireSakugaTabSwitch(e.currentTarget, false);
+                      fireSakugaTabSwitch(
+                        e.currentTarget,
+                        document.documentElement.dataset.theme === "dark"
+                      );
                       setLockedFanIdx((prev) => (prev === i ? null : i));
                     }}
                     onMouseEnter={() => setHoveredFanIdx(i)}
@@ -585,8 +662,8 @@ function SpeciesShowcaseSection({
                     className={cn(
                       "px-3.5 py-1.5 rounded-full border font-mono text-[11px] uppercase tracking-eyebrow transition-[colors,transform] duration-200 cursor-pointer active:scale-x-[1.06] active:scale-y-[0.92] focus-ring",
                       isSelected
-                        ? "theme-butter-card bg-butter text-ink border-ink/20"
-                        : "bg-surface/80 text-fg/80 border-fg/15 hover:bg-surface"
+                        ? "theme-butter-card bg-butter text-ink border-ink/85 shadow-[2px_2px_0_#111622]"
+                        : "bg-surface/80 text-fg/80 border-fg/20 hover:bg-surface"
                     )}
                   >
                     {card.num} {card.title}
@@ -605,15 +682,18 @@ function SpeciesShowcaseSection({
                     key={card.num}
                     type="button"
                     onClick={(e) => {
-                      fireSakugaTabSwitch(e.currentTarget, false);
+                      fireSakugaTabSwitch(
+                        e.currentTarget,
+                        document.documentElement.dataset.theme === "dark"
+                      );
                       scrollToMobileCard(i);
                     }}
                     aria-pressed={isActive}
                     className={cn(
                       "px-3 py-1.5 rounded-full border font-mono text-[11px] uppercase tracking-eyebrow transition-[colors,transform] duration-200 cursor-pointer active:scale-x-[1.06] active:scale-y-[0.92] focus-ring",
                       isActive
-                        ? "theme-butter-card bg-butter text-ink border-ink/20"
-                        : "bg-surface/85 text-fg/80 border-fg/15"
+                        ? "theme-butter-card bg-butter text-ink border-ink/85 shadow-[2px_2px_0_#111622]"
+                        : "bg-surface/85 text-fg/80 border-fg/20"
                     )}
                   >
                     {card.title}
@@ -625,10 +705,15 @@ function SpeciesShowcaseSection({
             <div
               ref={mobileTrackRef}
               onScroll={handleMobileTrackScroll}
-              className="flex gap-4 overflow-x-auto snap-x snap-mandatory no-scrollbar -mx-5 px-5 pb-3"
+              className="flex gap-4 overflow-x-auto snap-x snap-mandatory no-scrollbar -mx-5 px-5 pb-4"
             >
               {copy.fanCards.map((card, i) => {
                 const tone = cardToneClasses(card.bg, card.dark);
+                const mobileStickerClass = isButterCard(card.bg)
+                  ? "border-[1.5px] border-ink shadow-[4px_4px_0_#111622]"
+                  : card.dark
+                  ? "border-[1.5px] border-ink shadow-[4px_4px_0_#111622] dark:border-cream/55 dark:shadow-[4px_4px_0_rgba(255,240,166,0.78)]"
+                  : "border-[1.5px] border-ink/85 shadow-[4px_4px_0_#111622] dark:border-cream/55 dark:shadow-[4px_4px_0_rgba(255,240,166,0.78)]";
                 const spec = SPECIES_IMAGE_SPECS[card.img] ?? {
                   width: 760,
                   height: 1013,
@@ -638,16 +723,29 @@ function SpeciesShowcaseSection({
                   <article
                     key={card.num}
                     data-species-slide
-                    onClick={() => scrollToMobileCard(i)}
+                    onPointerEnter={(e) => {
+                      if (!isSakugaHoverPointer(e)) return;
+                      fireSakugaCardHover(e.currentTarget, e.clientX);
+                    }}
+                    onClick={(e) => {
+                      fireSakugaImageClick(e.currentTarget);
+                      scrollToMobileCard(i);
+                    }}
                     className="snap-center shrink-0 w-[min(80vw,310px)] cursor-pointer"
                   >
                     <div
                       className={cn(
-                        "min-h-[490px] w-full rounded-card p-2.5 pb-5 flex flex-col justify-start overflow-hidden dark:border dark:border-cream/15 shadow-card",
+                        "min-h-[490px] w-full rounded-card p-2.5 pb-5 flex flex-col justify-start overflow-hidden",
+                        mobileStickerClass,
                         tone.surface
                       )}
                     >
                       <div
+                        onPointerEnter={(e) => {
+                          if (!isSakugaHoverPointer(e)) return;
+                          const { speed, dir } = getPointerMetrics(e);
+                          fireSakugaImageHover(e.currentTarget, speed, dir);
+                        }}
                         className={cn(
                           "w-full aspect-[4/5] rounded-xl overflow-hidden shrink-0",
                           tone.mediaBg
@@ -676,17 +774,17 @@ function SpeciesShowcaseSection({
                         </span>
                         <h3
                           className={cn(
-                            "font-stagheiz",
+                            "font-display font-normal",
                             isVi
-                              ? "text-[20px] leading-[1.18] tracking-[-0.015em]"
-                              : "text-[22px] leading-[0.98] tracking-[-0.04em]"
+                              ? "text-[19px] leading-[1.24] tracking-normal py-[0.02em]"
+                              : "text-[21px] leading-[1.12] tracking-[-0.01em]"
                           )}
                         >
                           {card.title}
                         </h3>
                         <p
                           className={cn(
-                            "font-sans text-[15px] leading-[1.45]",
+                            "font-sans font-medium text-[15px] leading-[1.48]",
                             tone.desc
                           )}
                         >
@@ -727,15 +825,22 @@ function SpeciesShowcaseSection({
         </div>
       </section>
 
-      <section id="pourquoi" className="scroll-mt-24 w-full">
+      <section
+        id="pourquoi"
+        onPointerMove={!isTouch && !isLowPerf ? handleTrackPointerMove : undefined}
+        className="scroll-mt-24 w-full"
+      >
         <WhyShowcaseStage lang={lang} />
 
         <div className="w-full max-w-site mx-auto px-5 md:px-14 py-24 md:py-[140px]">
           <motion.div
-            initial={isReducedMotion ? false : { opacity: 0, y: 12 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={VIEWPORT}
-            transition={{ duration: isReducedMotion ? 0 : 0.8, delay: 0, ease: EASE }}
+            initial={isLowPerf ? false : { opacity: 0.001, y: 12 }}
+            animate={isLowPerf ? { opacity: 1, y: 0 } : undefined}
+            whileInView={isLowPerf ? undefined : { opacity: 1, y: 0 }}
+            viewport={isLowPerf ? undefined : VIEWPORT}
+            transition={
+              isLowPerf ? { duration: 0 } : { duration: 0.8, delay: 0, ease: EASE }
+            }
             className="flex items-center justify-between mb-8"
           >
             <span className={EYEBROW_CLASS}>{copy.resultEyebrow}</span>
@@ -747,18 +852,21 @@ function SpeciesShowcaseSection({
               as="h2"
               text={copy.resultTitle}
               className={cn(
-                "lg:col-span-7 font-stagheiz text-fg",
+                "lg:col-span-7 font-display font-normal text-fg",
                 isVi
-                  ? "text-4xl sm:text-[50px] md:text-[62px] leading-[1.18] tracking-[-0.015em]"
-                  : "text-[44px] sm:text-[60px] md:text-[74px] leading-[0.94]"
+                  ? "text-[30px] sm:text-[42px] md:text-[52px] leading-[1.24] tracking-normal py-[0.06em]"
+                  : "text-[34px] sm:text-[48px] md:text-[60px] leading-[1.1] tracking-[-0.01em]"
               )}
             />
             <motion.p
-              initial={isReducedMotion ? false : { opacity: 0, y: 16 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={VIEWPORT}
-              transition={{ duration: isReducedMotion ? 0 : 0.85, delay: 0, ease: EASE }}
-              className="lg:col-span-5 font-sans text-[17px] md:text-[18px] leading-[1.6] text-ink/75 dark:text-cream/75"
+              initial={isLowPerf ? false : { opacity: 0.001, y: 16 }}
+              animate={isLowPerf ? { opacity: 1, y: 0 } : undefined}
+              whileInView={isLowPerf ? undefined : { opacity: 1, y: 0 }}
+              viewport={isLowPerf ? undefined : VIEWPORT}
+              transition={
+                isLowPerf ? { duration: 0 } : { duration: 0.85, delay: 0, ease: EASE }
+              }
+              className="lg:col-span-5 font-sans font-medium text-[17px] md:text-[18px] leading-[1.6] text-ink/75 dark:text-cream/75"
             >
               {copy.resultDesc}
             </motion.p>
@@ -766,21 +874,31 @@ function SpeciesShowcaseSection({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
             <motion.div
-              initial={isReducedMotion ? false : { opacity: 0, y: 28 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={VIEWPORT}
-              transition={{
-                duration: isReducedMotion ? 0 : 0.85,
-                delay: isReducedMotion ? 0 : RESULT_CELL_DELAYS[0],
-                ease: EASE,
-              }}
+              initial={isLowPerf ? false : { opacity: 0.001, y: 28 }}
+              animate={isLowPerf ? { opacity: 1, y: 0 } : undefined}
+              whileInView={isLowPerf ? undefined : { opacity: 1, y: 0 }}
+              viewport={isLowPerf ? undefined : VIEWPORT}
+              transition={
+                isLowPerf
+                  ? { duration: 0 }
+                  : {
+                      duration: 0.85,
+                      delay: RESULT_CELL_DELAYS[0],
+                      ease: EASE,
+                    }
+              }
               className="h-[320px] sm:h-[340px]"
             >
               <motion.div
-                whileHover={isReducedMotion ? undefined : { scale: 0.985 }}
+                whileHover={isLowPerf ? undefined : { scale: 0.985 }}
                 transition={{ duration: 0.45, ease: EASE }}
+                onPointerEnter={(e) => {
+                  if (!isSakugaHoverPointer(e)) return;
+                  const { speed, dir } = getPointerMetrics(e);
+                  fireSakugaImageHover(e.currentTarget, speed, dir);
+                }}
                 data-cursor-kind="inspect"
-                className="group relative w-full h-full rounded-2xl overflow-hidden bg-surface-alt"
+                className="group relative w-full h-full rounded-2xl overflow-hidden bg-surface-alt border-[1.5px] border-ink/85 shadow-[4px_4px_0_#111622] dark:border-cream/55 dark:shadow-[4px_4px_0_rgba(255,240,166,0.78)]"
               >
                 <img
                   src="/images/result-01.webp"
@@ -789,26 +907,39 @@ function SpeciesShowcaseSection({
                   decoding="async"
                   width={960}
                   height={1280}
-                  className="w-full h-full object-cover object-[50%_38%] transition-transform duration-700 ease-studio group-hover:scale-[1.04]"
+                  className={cn(
+                    "w-full h-full object-cover object-[50%_38%]",
+                    !isLowPerf &&
+                      "transition-transform duration-700 ease-studio group-hover:scale-[1.04]"
+                  )}
                 />
               </motion.div>
             </motion.div>
 
             <motion.div
-              initial={isReducedMotion ? false : { opacity: 0, y: 28 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={VIEWPORT}
-              transition={{
-                duration: isReducedMotion ? 0 : 0.85,
-                delay: isReducedMotion ? 0 : RESULT_CELL_DELAYS[1],
-                ease: EASE,
+              initial={isLowPerf ? false : { opacity: 0.001, y: 28 }}
+              animate={isLowPerf ? { opacity: 1, y: 0 } : undefined}
+              whileInView={isLowPerf ? undefined : { opacity: 1, y: 0 }}
+              viewport={isLowPerf ? undefined : VIEWPORT}
+              transition={
+                isLowPerf
+                  ? { duration: 0 }
+                  : {
+                      duration: 0.85,
+                      delay: RESULT_CELL_DELAYS[1],
+                      ease: EASE,
+                    }
+              }
+              onPointerEnter={(e) => {
+                if (!isSakugaHoverPointer(e)) return;
+                fireSakugaCardHover(e.currentTarget, e.clientX);
               }}
               className="min-h-[300px] sm:h-[340px]"
             >
               <motion.div
-                whileHover={isReducedMotion ? undefined : { scale: 0.985 }}
+                whileHover={isLowPerf ? undefined : { scale: 0.985 }}
                 transition={{ duration: 0.45, ease: EASE }}
-                className="theme-butter-card w-full h-full rounded-2xl bg-butter border border-ink/[0.14] p-6 flex flex-col justify-between gap-4"
+                className="theme-butter-card w-full h-full rounded-2xl bg-butter border-[1.5px] border-ink shadow-[4px_4px_0_#111622] p-6 flex flex-col justify-between gap-4"
               >
                 <span className="font-mono text-[11px] md:text-xs desktop:text-[13px] uppercase tracking-eyebrow text-ink/70">
                   {copy.resultCards[0].num}
@@ -816,10 +947,10 @@ function SpeciesShowcaseSection({
                 <div className="flex flex-col gap-3">
                   <h3
                     className={cn(
-                      "font-stagheiz text-ink",
+                      "font-display font-normal text-ink",
                       isVi
-                        ? "text-[24px] md:text-[30px] desktop:text-[28px] leading-[1.18] tracking-[-0.015em]"
-                        : "text-3xl md:text-[36px] desktop:text-[34px] leading-none tracking-[-0.04em]"
+                        ? "text-[20px] md:text-[23px] desktop:text-[22px] leading-[1.22] tracking-normal py-[0.03em]"
+                        : "text-[23px] md:text-[27px] desktop:text-[25px] leading-[1.12] tracking-[-0.01em]"
                     )}
                   >
                     {copy.resultCards[0].title}
@@ -832,21 +963,31 @@ function SpeciesShowcaseSection({
             </motion.div>
 
             <motion.div
-              initial={isReducedMotion ? false : { opacity: 0, y: 28 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={VIEWPORT}
-              transition={{
-                duration: isReducedMotion ? 0 : 0.85,
-                delay: isReducedMotion ? 0 : RESULT_CELL_DELAYS[2],
-                ease: EASE,
-              }}
+              initial={isLowPerf ? false : { opacity: 0.001, y: 28 }}
+              animate={isLowPerf ? { opacity: 1, y: 0 } : undefined}
+              whileInView={isLowPerf ? undefined : { opacity: 1, y: 0 }}
+              viewport={isLowPerf ? undefined : VIEWPORT}
+              transition={
+                isLowPerf
+                  ? { duration: 0 }
+                  : {
+                      duration: 0.85,
+                      delay: RESULT_CELL_DELAYS[2],
+                      ease: EASE,
+                    }
+              }
               className="h-[320px] sm:h-[340px]"
             >
               <motion.div
-                whileHover={isReducedMotion ? undefined : { scale: 0.985 }}
+                whileHover={isLowPerf ? undefined : { scale: 0.985 }}
                 transition={{ duration: 0.45, ease: EASE }}
+                onPointerEnter={(e) => {
+                  if (!isSakugaHoverPointer(e)) return;
+                  const { speed, dir } = getPointerMetrics(e);
+                  fireSakugaImageHover(e.currentTarget, speed, dir);
+                }}
                 data-cursor-kind="inspect"
-                className="group relative w-full h-full rounded-2xl overflow-hidden bg-surface-alt"
+                className="group relative w-full h-full rounded-2xl overflow-hidden bg-surface-alt border-[1.5px] border-ink/85 shadow-[4px_4px_0_#111622] dark:border-cream/55 dark:shadow-[4px_4px_0_rgba(255,240,166,0.78)]"
               >
                 <img
                   src="/images/result-02.webp"
@@ -855,35 +996,48 @@ function SpeciesShowcaseSection({
                   decoding="async"
                   width={960}
                   height={1280}
-                  className="w-full h-full object-cover object-[50%_25%] transition-transform duration-700 ease-studio group-hover:scale-[1.04]"
+                  className={cn(
+                    "w-full h-full object-cover object-[50%_25%]",
+                    !isLowPerf &&
+                      "transition-transform duration-700 ease-studio group-hover:scale-[1.04]"
+                  )}
                 />
               </motion.div>
             </motion.div>
 
             <motion.div
-              initial={isReducedMotion ? false : { opacity: 0, y: 28 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={VIEWPORT}
-              transition={{
-                duration: isReducedMotion ? 0 : 0.85,
-                delay: isReducedMotion ? 0 : RESULT_CELL_DELAYS[3],
-                ease: EASE,
+              initial={isLowPerf ? false : { opacity: 0.001, y: 28 }}
+              animate={isLowPerf ? { opacity: 1, y: 0 } : undefined}
+              whileInView={isLowPerf ? undefined : { opacity: 1, y: 0 }}
+              viewport={isLowPerf ? undefined : VIEWPORT}
+              transition={
+                isLowPerf
+                  ? { duration: 0 }
+                  : {
+                      duration: 0.85,
+                      delay: RESULT_CELL_DELAYS[3],
+                      ease: EASE,
+                    }
+              }
+              onPointerEnter={(e) => {
+                if (!isSakugaHoverPointer(e)) return;
+                fireSakugaCardHover(e.currentTarget, e.clientX);
               }}
               className="min-h-[300px] sm:h-[340px]"
             >
               <motion.div
-                whileHover={isReducedMotion ? undefined : { scale: 0.985 }}
+                whileHover={isLowPerf ? undefined : { scale: 0.985 }}
                 transition={{ duration: 0.45, ease: EASE }}
-                className="w-full h-full rounded-2xl border p-6 flex flex-col justify-between gap-4 bg-surface-alt border-fg/[0.14] text-fg"
+                className="w-full h-full rounded-2xl border-[1.5px] p-6 flex flex-col justify-between gap-4 bg-surface-alt border-ink/85 shadow-[4px_4px_0_#111622] dark:border-cream/55 dark:shadow-[4px_4px_0_rgba(255,240,166,0.78)] text-fg"
               >
                 <span className={EYEBROW_CLASS}>{copy.resultCards[1].num}</span>
                 <div className="flex flex-col gap-3">
                   <h3
                     className={cn(
-                      "font-stagheiz text-fg",
+                      "font-display font-normal text-fg",
                       isVi
-                        ? "text-[24px] md:text-[30px] desktop:text-[28px] leading-[1.18] tracking-[-0.015em]"
-                        : "text-3xl md:text-[36px] desktop:text-[34px] leading-none tracking-[-0.04em]"
+                        ? "text-[20px] md:text-[23px] desktop:text-[22px] leading-[1.22] tracking-normal py-[0.03em]"
+                        : "text-[23px] md:text-[27px] desktop:text-[25px] leading-[1.12] tracking-[-0.01em]"
                     )}
                   >
                     {copy.resultCards[1].title}
@@ -896,20 +1050,29 @@ function SpeciesShowcaseSection({
             </motion.div>
 
             <motion.div
-              initial={isReducedMotion ? false : { opacity: 0, y: 28 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={VIEWPORT}
-              transition={{
-                duration: isReducedMotion ? 0 : 0.85,
-                delay: isReducedMotion ? 0 : RESULT_CELL_DELAYS[4],
-                ease: EASE,
+              initial={isLowPerf ? false : { opacity: 0.001, y: 28 }}
+              animate={isLowPerf ? { opacity: 1, y: 0 } : undefined}
+              whileInView={isLowPerf ? undefined : { opacity: 1, y: 0 }}
+              viewport={isLowPerf ? undefined : VIEWPORT}
+              transition={
+                isLowPerf
+                  ? { duration: 0 }
+                  : {
+                      duration: 0.85,
+                      delay: RESULT_CELL_DELAYS[4],
+                      ease: EASE,
+                    }
+              }
+              onPointerEnter={(e) => {
+                if (!isSakugaHoverPointer(e)) return;
+                fireSakugaCardHover(e.currentTarget, e.clientX);
               }}
               className="min-h-[300px] sm:h-[340px]"
             >
               <motion.div
-                whileHover={isReducedMotion ? undefined : { scale: 0.985 }}
+                whileHover={isLowPerf ? undefined : { scale: 0.985 }}
                 transition={{ duration: 0.45, ease: EASE }}
-                className="w-full h-full rounded-2xl bg-espresso text-cream p-6 flex flex-col justify-between gap-4 dark:border dark:border-cream/15"
+                className="w-full h-full rounded-2xl bg-espresso text-cream p-6 flex flex-col justify-between gap-4 border-[1.5px] border-ink shadow-[4px_4px_0_#111622] dark:border-cream/55 dark:shadow-[4px_4px_0_rgba(255,240,166,0.78)]"
               >
                 <span className={CONTACT_EYEBROW_CLASS}>
                   {copy.resultCards[2].num}
@@ -917,10 +1080,10 @@ function SpeciesShowcaseSection({
                 <div className="flex flex-col gap-3">
                   <h3
                     className={cn(
-                      "font-stagheiz text-cream",
+                      "font-display font-normal text-cream",
                       isVi
-                        ? "text-[24px] md:text-[30px] desktop:text-[28px] leading-[1.18] tracking-[-0.015em]"
-                        : "text-3xl md:text-[36px] desktop:text-[34px] leading-none tracking-[-0.04em]"
+                        ? "text-[20px] md:text-[23px] desktop:text-[22px] leading-[1.22] tracking-normal py-[0.03em]"
+                        : "text-[23px] md:text-[27px] desktop:text-[25px] leading-[1.12] tracking-[-0.01em]"
                     )}
                   >
                     {copy.resultCards[2].title}
@@ -933,21 +1096,31 @@ function SpeciesShowcaseSection({
             </motion.div>
 
             <motion.div
-              initial={isReducedMotion ? false : { opacity: 0, y: 28 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={VIEWPORT}
-              transition={{
-                duration: isReducedMotion ? 0 : 0.85,
-                delay: isReducedMotion ? 0 : RESULT_CELL_DELAYS[5],
-                ease: EASE,
-              }}
+              initial={isLowPerf ? false : { opacity: 0.001, y: 28 }}
+              animate={isLowPerf ? { opacity: 1, y: 0 } : undefined}
+              whileInView={isLowPerf ? undefined : { opacity: 1, y: 0 }}
+              viewport={isLowPerf ? undefined : VIEWPORT}
+              transition={
+                isLowPerf
+                  ? { duration: 0 }
+                  : {
+                      duration: 0.85,
+                      delay: RESULT_CELL_DELAYS[5],
+                      ease: EASE,
+                    }
+              }
               className="h-[320px] sm:h-[340px]"
             >
               <motion.div
-                whileHover={isReducedMotion ? undefined : { scale: 0.985 }}
+                whileHover={isLowPerf ? undefined : { scale: 0.985 }}
                 transition={{ duration: 0.45, ease: EASE }}
+                onPointerEnter={(e) => {
+                  if (!isSakugaHoverPointer(e)) return;
+                  const { speed, dir } = getPointerMetrics(e);
+                  fireSakugaImageHover(e.currentTarget, speed, dir);
+                }}
                 data-cursor-kind="inspect"
-                className="group relative w-full h-full rounded-2xl overflow-hidden bg-surface-alt"
+                className="group relative w-full h-full rounded-2xl overflow-hidden bg-surface-alt border-[1.5px] border-ink/85 shadow-[4px_4px_0_#111622] dark:border-cream/55 dark:shadow-[4px_4px_0_rgba(255,240,166,0.78)]"
               >
                 <img
                   src="/images/result-03.webp"
@@ -956,35 +1129,48 @@ function SpeciesShowcaseSection({
                   decoding="async"
                   width={960}
                   height={1280}
-                  className="w-full h-full object-cover object-[50%_22%] transition-transform duration-700 ease-studio group-hover:scale-[1.04]"
+                  className={cn(
+                    "w-full h-full object-cover object-[50%_22%]",
+                    !isLowPerf &&
+                      "transition-transform duration-700 ease-studio group-hover:scale-[1.04]"
+                  )}
                 />
               </motion.div>
             </motion.div>
 
             <motion.div
-              initial={isReducedMotion ? false : { opacity: 0, y: 28 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={VIEWPORT}
-              transition={{
-                duration: isReducedMotion ? 0 : 0.85,
-                delay: isReducedMotion ? 0 : RESULT_CELL_DELAYS[6],
-                ease: EASE,
+              initial={isLowPerf ? false : { opacity: 0.001, y: 28 }}
+              animate={isLowPerf ? { opacity: 1, y: 0 } : undefined}
+              whileInView={isLowPerf ? undefined : { opacity: 1, y: 0 }}
+              viewport={isLowPerf ? undefined : VIEWPORT}
+              transition={
+                isLowPerf
+                  ? { duration: 0 }
+                  : {
+                      duration: 0.85,
+                      delay: RESULT_CELL_DELAYS[6],
+                      ease: EASE,
+                    }
+              }
+              onPointerEnter={(e) => {
+                if (!isSakugaHoverPointer(e)) return;
+                fireSakugaCardHover(e.currentTarget, e.clientX);
               }}
               className="min-h-[300px] sm:h-[340px]"
             >
               <motion.div
-                whileHover={isReducedMotion ? undefined : { scale: 0.985 }}
+                whileHover={isLowPerf ? undefined : { scale: 0.985 }}
                 transition={{ duration: 0.45, ease: EASE }}
-                className="w-full h-full rounded-2xl border p-6 flex flex-col justify-between gap-4 bg-white border-ink/[0.14] text-ink dark:bg-night-surface dark:border-cream/[0.14] dark:text-cream"
+                className="w-full h-full rounded-2xl border-[1.5px] p-6 flex flex-col justify-between gap-4 bg-white border-ink/85 shadow-[4px_4px_0_#111622] text-ink dark:bg-night-surface dark:border-cream/55 dark:shadow-[4px_4px_0_rgba(255,240,166,0.78)] dark:text-cream"
               >
                 <span className={EYEBROW_CLASS}>{copy.resultCards[3].num}</span>
                 <div className="flex flex-col gap-3">
                   <h3
                     className={cn(
-                      "font-stagheiz text-fg",
+                      "font-display font-normal text-fg",
                       isVi
-                        ? "text-[24px] md:text-[30px] desktop:text-[28px] leading-[1.18] tracking-[-0.015em]"
-                        : "text-3xl md:text-[36px] desktop:text-[34px] leading-none tracking-[-0.04em]"
+                        ? "text-[20px] md:text-[23px] desktop:text-[22px] leading-[1.22] tracking-normal py-[0.03em]"
+                        : "text-[23px] md:text-[27px] desktop:text-[25px] leading-[1.12] tracking-[-0.01em]"
                     )}
                   >
                     {copy.resultCards[3].title}
@@ -997,21 +1183,31 @@ function SpeciesShowcaseSection({
             </motion.div>
 
             <motion.div
-              initial={isReducedMotion ? false : { opacity: 0, y: 28 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={VIEWPORT}
-              transition={{
-                duration: isReducedMotion ? 0 : 0.85,
-                delay: isReducedMotion ? 0 : RESULT_CELL_DELAYS[7],
-                ease: EASE,
-              }}
+              initial={isLowPerf ? false : { opacity: 0.001, y: 28 }}
+              animate={isLowPerf ? { opacity: 1, y: 0 } : undefined}
+              whileInView={isLowPerf ? undefined : { opacity: 1, y: 0 }}
+              viewport={isLowPerf ? undefined : VIEWPORT}
+              transition={
+                isLowPerf
+                  ? { duration: 0 }
+                  : {
+                      duration: 0.85,
+                      delay: RESULT_CELL_DELAYS[7],
+                      ease: EASE,
+                    }
+              }
               className="h-[320px] sm:h-[340px]"
             >
               <motion.div
-                whileHover={isReducedMotion ? undefined : { scale: 0.985 }}
+                whileHover={isLowPerf ? undefined : { scale: 0.985 }}
                 transition={{ duration: 0.45, ease: EASE }}
+                onPointerEnter={(e) => {
+                  if (!isSakugaHoverPointer(e)) return;
+                  const { speed, dir } = getPointerMetrics(e);
+                  fireSakugaImageHover(e.currentTarget, speed, dir);
+                }}
                 data-cursor-kind="inspect"
-                className="group relative w-full h-full rounded-2xl overflow-hidden bg-surface-alt"
+                className="group relative w-full h-full rounded-2xl overflow-hidden bg-surface-alt border-[1.5px] border-ink/85 shadow-[4px_4px_0_#111622] dark:border-cream/55 dark:shadow-[4px_4px_0_rgba(255,240,166,0.78)]"
               >
                 <img
                   src="/images/result-04.webp"
@@ -1020,7 +1216,11 @@ function SpeciesShowcaseSection({
                   decoding="async"
                   width={960}
                   height={1279}
-                  className="w-full h-full object-cover object-[50%_58%] transition-transform duration-700 ease-studio group-hover:scale-[1.04]"
+                  className={cn(
+                    "w-full h-full object-cover object-[50%_58%]",
+                    !isLowPerf &&
+                      "transition-transform duration-700 ease-studio group-hover:scale-[1.04]"
+                  )}
                 />
               </motion.div>
             </motion.div>

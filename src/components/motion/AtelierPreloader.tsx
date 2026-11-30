@@ -255,9 +255,9 @@ export default function AtelierPreloader({
         ref={hudRef}
         className="relative z-10 w-full h-full flex flex-col justify-between p-6 sm:p-8 text-fg font-mono"
       >
-        <div className="flex items-center justify-between text-[11px] sm:text-xs uppercase tracking-eyebrow text-fg/75">
-          <span>[{label}]</span>
-          <span>{telemetry}</span>
+        <div className="flex items-center justify-between gap-3 text-[11px] sm:text-xs uppercase tracking-eyebrow text-fg/75">
+          <span className="truncate">[{label}]</span>
+          <span className="shrink-0">{telemetry}</span>
         </div>
 
         <div className="relative mx-auto w-[min(62vw,420px)] aspect-[3/2] flex items-center justify-center">
@@ -304,12 +304,12 @@ export default function AtelierPreloader({
           </div>
         </div>
 
-        <div className="flex items-center justify-between text-[11px] sm:text-xs uppercase tracking-eyebrow text-fg/75">
-          <span className="inline-flex items-center gap-2">
+        <div className="flex items-center justify-between gap-3 text-[11px] sm:text-xs uppercase tracking-eyebrow text-fg/75">
+          <span className="inline-flex items-center gap-2 shrink-0">
             <span className="w-2 h-2 rounded-full bg-accent animate-pulse" />
             {lang === "vi" ? "Sẵn sàng" : "Atelier Ready"}
           </span>
-          <span>{activeSubtitle}</span>
+          <span className="truncate text-right">{activeSubtitle}</span>
         </div>
       </div>
     </div>

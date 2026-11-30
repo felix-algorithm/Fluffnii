@@ -87,7 +87,7 @@ export default function Footer() {
                       handleHomeNav(link.sectionId);
                     }
                   }}
-                  className={`font-sans text-[15px] font-medium leading-none tracking-[-0.01em] text-cream/80 hover:text-butter transition-colors ${FOCUS_RING}`}
+                  className={`font-sans text-[15px] font-medium leading-[1.3] tracking-normal text-cream/80 hover:text-butter transition-colors ${FOCUS_RING}`}
                 >
                   {link.label[lang]}
                 </Link>

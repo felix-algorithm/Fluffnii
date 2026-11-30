@@ -20,7 +20,7 @@ const VIEWPORT = { once: true, amount: 0.15 } as const;
 const EYEBROW_CLASS =
   "font-mono text-[11px] md:text-xs desktop:text-[13px] uppercase tracking-eyebrow text-fg/70";
 const BODY_COPY_CLASS =
-  "font-sans text-base md:text-[17px] leading-[1.55] tracking-[-0.01em]";
+  "font-sans font-medium text-base md:text-[17px] leading-[1.58]";
 
 function PillarSpotlightCard({
   pillar,
@@ -94,10 +94,10 @@ function PillarSpotlightCard({
       <div className="relative z-10 flex flex-col gap-3">
         <h3
           className={cn(
-            "font-stagheiz transition-colors text-fg group-hover:text-ink",
+            "font-display font-normal transition-colors text-fg group-hover:text-ink",
             isVi
-              ? "text-[25px] md:text-[31px] desktop:text-[29px] leading-[1.18] tracking-[-0.015em]"
-              : "text-3xl md:text-[38px] desktop:text-4xl leading-none tracking-[-0.04em]"
+              ? "text-[22px] md:text-[25px] desktop:text-[24px] leading-[1.24] tracking-normal py-[0.04em]"
+              : "text-[24px] md:text-[28px] desktop:text-[28px] leading-[1.12] tracking-[-0.01em]"
           )}
         >
           {pillar.title}
@@ -187,13 +187,13 @@ function ManifestoSection({ copy, lang }: ManifestoSectionProps) {
                 as="h2"
                 text={copy.formulaTitleLines}
                 className={cn(
-                  "font-stagheiz text-fg",
+                  "font-display font-normal text-fg",
                   isVi
-                    ? "text-[26px] sm:text-3xl md:text-[34px] desktop:text-[34px] leading-[1.18] tracking-[-0.015em]"
-                    : "text-3xl sm:text-[36px] md:text-[42px] desktop:text-[44px] leading-[1.02] tracking-[-0.03em]"
+                    ? "text-[24px] sm:text-[28px] md:text-[32px] desktop:text-[32px] leading-[1.24] tracking-normal py-[0.04em]"
+                    : "text-[28px] sm:text-[34px] md:text-[38px] desktop:text-[40px] leading-[1.12] tracking-[-0.01em]"
                 )}
               />
-              <p className="font-sans text-[19px] md:text-[22px] desktop:text-[25px] leading-[1.32] tracking-tight max-w-[580px] text-fg">
+              <p className="font-sans font-semibold text-[18px] md:text-[21px] desktop:text-[24px] leading-[1.38] tracking-[-0.01em] max-w-[580px] text-fg">
                 {copy.formulaLead}
               </p>
               <p
@@ -203,7 +203,7 @@ function ManifestoSection({ copy, lang }: ManifestoSectionProps) {
                 )}
               >
                 {copy.formulaBodyBefore}
-                <strong className="font-semibold text-fg">
+                <strong className="font-bold text-fg">
                   {copy.formulaBodyStrong}
                 </strong>
                 {copy.formulaBodyAfter}

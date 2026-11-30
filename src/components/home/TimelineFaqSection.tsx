@@ -20,7 +20,7 @@ const VIEWPORT = { once: true, amount: 0.15 } as const;
 const EYEBROW_CLASS =
   "font-mono text-[11px] md:text-xs desktop:text-[13px] uppercase tracking-eyebrow text-fg/70";
 const BODY_COPY_CLASS =
-  "font-sans text-base md:text-[17px] leading-[1.55] tracking-[-0.01em]";
+  "font-sans font-medium text-base md:text-[17px] leading-[1.58]";
 
 export interface TimelineFaqSectionProps {
   copy: HomeLocaleCopy;
@@ -59,10 +59,10 @@ function TimelineFaqSection({
               text={copy.timelineTitle}
               as="h2"
               className={cn(
-                "font-stagheiz text-fg",
+                "font-display font-normal text-fg",
                 isVi
-                  ? "text-4xl sm:text-[50px] md:text-[58px] leading-[1.16] tracking-[-0.02em] py-[0.06em]"
-                  : "text-[44px] sm:text-[60px] md:text-[68px] leading-[0.95] tracking-[-0.005em]"
+                  ? "text-[30px] sm:text-[42px] md:text-[48px] leading-[1.24] tracking-normal py-[0.06em]"
+                  : "text-[36px] sm:text-[48px] md:text-[56px] leading-[1.1] tracking-[-0.01em]"
               )}
             />
             <motion.p
@@ -128,10 +128,10 @@ function TimelineFaqSection({
               text={copy.faqTitle}
               as="h2"
               className={cn(
-                "font-stagheiz text-fg",
+                "font-display font-normal text-fg",
                 isVi
-                  ? "text-4xl sm:text-[50px] md:text-[58px] leading-[1.16] tracking-[-0.02em] py-[0.06em]"
-                  : "text-[44px] sm:text-[60px] md:text-[68px] leading-[0.95] tracking-[-0.005em]"
+                  ? "text-[30px] sm:text-[42px] md:text-[48px] leading-[1.24] tracking-normal py-[0.06em]"
+                  : "text-[36px] sm:text-[48px] md:text-[56px] leading-[1.1] tracking-[-0.01em]"
               )}
             />
             <p className={cn(BODY_COPY_CLASS, "text-ink/70 dark:text-cream/75")}>

@@ -104,10 +104,10 @@ function MethodSection({ copy }: MethodSectionProps) {
         <WordReveal
           text={copy.methodTitle}
           className={cn(
-            "lg:col-span-7 font-stagheiz text-fg",
+            "lg:col-span-7 font-display font-normal text-fg",
             isVi
-              ? "text-[36px] sm:text-[50px] md:text-[64px] leading-[1.14] tracking-[-0.025em]"
-              : "text-[44px] sm:text-[60px] md:text-[74px] leading-[0.92]"
+              ? "text-[30px] sm:text-[42px] md:text-[54px] leading-[1.24] tracking-normal py-[0.06em]"
+              : "text-[36px] sm:text-[50px] md:text-[62px] leading-[1.1] tracking-[-0.01em]"
           )}
         />
         <motion.p
@@ -115,7 +115,7 @@ function MethodSection({ copy }: MethodSectionProps) {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={VIEWPORT}
           transition={{ duration: 0.9, delay: 0, ease: EASE }}
-          className="lg:col-span-5 font-sans text-[17px] md:text-[18px] leading-[1.6] text-ink/70 dark:text-cream/75"
+          className="lg:col-span-5 font-sans font-medium text-[17px] md:text-[18px] leading-[1.6] text-ink/70 dark:text-cream/75"
         >
           {copy.methodDesc}
         </motion.p>
@@ -180,17 +180,17 @@ function MethodSection({ copy }: MethodSectionProps) {
                   <div className="flex flex-col gap-4">
                     <h3
                       className={cn(
-                        "font-stagheiz",
+                        "font-display font-normal",
                         isVi
-                          ? "text-[28px] sm:text-[38px] md:text-[46px] leading-[1.14] tracking-[-0.02em]"
-                          : "text-[34px] sm:text-[46px] md:text-[56px] leading-[0.95]"
+                          ? "text-[24px] sm:text-[32px] md:text-[38px] leading-[1.24] tracking-normal py-[0.04em]"
+                          : "text-[28px] sm:text-[38px] md:text-[44px] leading-[1.12] tracking-[-0.01em]"
                       )}
                     >
                       {step.title}
                     </h3>
                     <p
                       className={cn(
-                        "font-sans text-[17px] md:text-[19px] leading-[1.55] max-w-[540px]",
+                        "font-sans font-medium text-[17px] md:text-[19px] leading-[1.58] max-w-[540px]",
                         descTextClass
                       )}
                     >

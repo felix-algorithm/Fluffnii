@@ -33,30 +33,30 @@ const config: Config = {
         hairline: "rgb(var(--color-hairline) / <alpha-value>)",
       },
       fontFamily: {
-        display: ["var(--font-display)", "'Be Vietnam Pro'", "sans-serif"],
-        sans: ["var(--font-dm-sans)", "'DM Sans'", "sans-serif"],
+        display: ["var(--font-display)", "'Coiny'", "sans-serif"],
+        sans: ["var(--font-dm-sans)", "'Quicksand'", "sans-serif"],
         mono: ["var(--font-space-mono)", "'Space Mono'", "monospace"],
       },
       fontSize: {
         "fluid-hero": [
-          "clamp(2.75rem, 6.8vw, 6.5625rem)",
-          { lineHeight: "0.94", letterSpacing: "-0.02em" },
+          "clamp(2.35rem, 5.6vw, 5.25rem)",
+          { lineHeight: "1.08", letterSpacing: "-0.01em" },
         ],
         "fluid-hero-vi": [
-          "clamp(2.35rem, 6vw, 5.75rem)",
-          { lineHeight: "1.18", letterSpacing: "-0.015em" },
+          "clamp(2rem, 4.8vw, 4.5rem)",
+          { lineHeight: "1.24", letterSpacing: "0em" },
         ],
         "fluid-section": [
-          "clamp(2rem, 4.6vw, 4.25rem)",
-          { lineHeight: "1.02", letterSpacing: "-0.025em" },
+          "clamp(1.75rem, 3.9vw, 3.5rem)",
+          { lineHeight: "1.12", letterSpacing: "-0.01em" },
         ],
         "fluid-section-vi": [
-          "clamp(1.8rem, 4.2vw, 3.75rem)",
-          { lineHeight: "1.18", letterSpacing: "-0.015em" },
+          "clamp(1.6rem, 3.5vw, 3.125rem)",
+          { lineHeight: "1.26", letterSpacing: "0em" },
         ],
         "fluid-sub": [
-          "clamp(1.25rem, 2.2vw, 1.875rem)",
-          { lineHeight: "1.25", letterSpacing: "-0.015em" },
+          "clamp(1.125rem, 2vw, 1.75rem)",
+          { lineHeight: "1.3", letterSpacing: "-0.005em" },
         ],
       },
       screens: {
@@ -74,8 +74,8 @@ const config: Config = {
       },
       letterSpacing: {
         eyebrow: "0.06em",
-        "tight-display": "-0.03em",
-        "tight-vi": "-0.015em",
+        "tight-display": "-0.01em",
+        "tight-vi": "0em",
       },
       transitionTimingFunction: {
         studio: "cubic-bezier(0.22, 1, 0.36, 1)",

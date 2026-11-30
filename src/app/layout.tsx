@@ -68,7 +68,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" data-lang="en">
-      <body className="bg-cream text-ink antialiased selection:bg-butter selection:text-ink">
+      <body className="font-sans bg-cream text-ink antialiased selection:bg-butter selection:text-ink">
         <LanguageProvider>
           <SmoothScrollProvider>
             <PageTransitionShell>

@@ -168,10 +168,10 @@ export default function TermsContent() {
   const progressRatio = ((activeIndex + 1) / tocItems.length) * 100;
 
   const sectionHeadingClass = cn(
-    "font-stagheiz text-fg",
+    "font-display font-normal text-fg py-[0.04em]",
     isVi
-      ? "text-xl sm:text-[23px] leading-[1.18] tracking-[-0.015em]"
-      : "text-[22px] sm:text-[26px] leading-[1.06] tracking-[-0.03em]"
+      ? "text-[19px] sm:text-[22px] leading-[1.26] tracking-normal"
+      : "text-[21px] sm:text-[24px] leading-[1.14] tracking-[-0.01em]"
   );
 
   return (
@@ -232,10 +232,7 @@ export default function TermsContent() {
                 as="h1"
                 immediate
                 text={copy.title}
-                className={cn(
-                  "font-stagheiz text-fg text-studio-hero",
-                  isVi && "leading-[1.18]"
-                )}
+                className="font-display font-normal text-fg text-studio-hero"
               />
               <p className="font-sans text-[17px] md:text-[19px] leading-[1.6] text-fg/80 max-w-[680px]">
                 {copy.intro}
@@ -675,10 +672,10 @@ export default function TermsContent() {
                   </span>
                   <h3
                     className={cn(
-                      "font-stagheiz text-cream",
+                      "font-display font-normal text-cream py-[0.04em]",
                       isVi
-                        ? "text-2xl sm:text-3xl leading-[1.18]"
-                        : "text-[28px] sm:text-[34px] leading-[1.02]"
+                        ? "text-[22px] sm:text-[27px] leading-[1.24] tracking-normal"
+                        : "text-[24px] sm:text-[30px] leading-[1.12] tracking-[-0.01em]"
                     )}
                   >
                     {ui.ctaBoxTitle}

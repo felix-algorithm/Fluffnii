@@ -239,7 +239,7 @@ export default function ChapterRail({ lang, chapters }: ChapterRailProps) {
                     "w-full flex items-center justify-between gap-3 px-3 py-2 rounded-xl text-left transition-colors cursor-pointer focus-ring",
                     isActive
                       ? "theme-butter-card bg-butter text-ink font-semibold"
-                      : "text-fg/85 hover:bg-surface-alt"
+                      : "text-fg/85 font-medium hover:bg-surface-alt"
                   )}
                 >
                   <span className="font-sans text-sm truncate">{item.label}</span>

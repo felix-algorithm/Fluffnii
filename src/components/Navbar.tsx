@@ -10,6 +10,7 @@ import MagneticButton from "./motion/MagneticButton";
 import { useLang } from "./LanguageProvider";
 import CircularRevealToggle from "./CircularRevealToggle";
 import LucianLanguageSwitch from "./LucianLanguageSwitch";
+import SakugaSoundToggle from "./SakugaSoundToggle";
 import { useDeviceTier } from "@/lib/deviceTier";
 import { useSmoothScroll } from "@/lib/smoothScroll";
 import { cn } from "@/lib/cn";
@@ -241,8 +242,8 @@ export default function Navbar(props?: NavbarProps) {
             scrolled ? "lg:max-w-[1140px]" : "lg:max-w-[1328px]"
           )}
         >
-          <div className="flex items-center justify-between h-[64px] sm:h-[68px] lg:h-[78px] px-3 sm:px-4 lg:px-6 gap-2 sm:gap-4">
-            <div className="flex items-center gap-3 lg:flex-1">
+          <div className="flex items-center justify-between h-[64px] sm:h-[68px] lg:h-[78px] px-3 sm:px-4 lg:px-5 xl:px-6 gap-1.5 sm:gap-3 lg:gap-4">
+            <div className="flex items-center gap-3 lg:flex-initial xl:flex-1">
               <Link
                 href="/"
                 onClick={(e) => {
@@ -294,7 +295,7 @@ export default function Navbar(props?: NavbarProps) {
               )}
             </div>
 
-            <div className="hidden lg:flex items-center gap-5 xl:gap-6">
+            <div className="hidden lg:flex items-center gap-3 xl:gap-6">
               {NAV_LINKS.map((item, index) => {
                 const isRouteActive =
                   !item.sectionId &&
@@ -318,7 +319,7 @@ export default function Navbar(props?: NavbarProps) {
                       }
                     }}
                     className={cn(
-                      "relative group inline-flex items-center font-sans text-[15px] font-medium tracking-[-0.01em] py-1.5 px-1 rounded-md whitespace-nowrap text-ink dark:text-cream",
+                      "relative group inline-flex items-center font-sans text-[15px] font-semibold tracking-[-0.01em] py-1.5 px-1 rounded-md whitespace-nowrap text-ink dark:text-cream",
                       FOCUS_RING
                     )}
                   >
@@ -327,7 +328,7 @@ export default function Navbar(props?: NavbarProps) {
                       style={{ ["--u267-d" as string]: `${index * 18}ms` }}
                     >
                       <span>
-                        <span className="relative block overflow-hidden h-[1.25em] leading-[1.25]">
+                        <span className="relative block overflow-hidden h-[1.35em] leading-[1.35]">
                           <span className="block transition-transform duration-[420ms] ease-studio translate-y-0 group-hover:-translate-y-full">
                             {text}
                           </span>
@@ -351,10 +352,12 @@ export default function Navbar(props?: NavbarProps) {
               })}
             </div>
 
-            <div className="flex items-center justify-end gap-2 sm:gap-2.5 lg:flex-1">
+            <div className="flex items-center justify-end gap-1.5 sm:gap-2.5 lg:flex-initial xl:flex-1">
               <LucianLanguageSwitch />
 
               <CircularRevealToggle />
+
+              <SakugaSoundToggle />
 
               <div
                 className={`hidden lg:block u267-cta${swapSuffix}`}
@@ -425,7 +428,7 @@ export default function Navbar(props?: NavbarProps) {
                         }
                       }}
                       className={cn(
-                        "font-stagheiz text-[26px] sm:text-[34px] leading-[1.08] vi:leading-[1.18] tracking-[-0.03em] vi:tracking-[-0.015em] rounded-md transition-opacity hover:opacity-70",
+                        "font-display font-normal text-[24px] sm:text-[30px] leading-[1.16] vi:leading-[1.26] tracking-[-0.01em] vi:tracking-normal rounded-md transition-opacity hover:opacity-70 py-[0.04em]",
                         FOCUS_RING,
                         isActive
                           ? "text-espresso dark:text-butter"

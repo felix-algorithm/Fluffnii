@@ -17,7 +17,7 @@ const VIEWPORT = { once: true, amount: 0.15 } as const;
 const EYEBROW_CLASS =
   "font-mono text-[11px] md:text-xs desktop:text-[13px] uppercase tracking-eyebrow text-fg/70";
 const BODY_COPY_CLASS =
-  "font-sans text-base md:text-[17px] leading-[1.55] tracking-[-0.01em]";
+  "font-sans font-medium text-base md:text-[17px] leading-[1.58]";
 const CAROUSEL_ARROW_BTN_CLASS =
   "w-[52px] h-[52px] sm:w-14 sm:h-14 rounded-full border-[1.5px] flex items-center justify-center transition-colors cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 border-ink text-ink hover:bg-ink hover:text-cream focus-visible:ring-ink focus-visible:ring-offset-taupe dark:border-cream dark:text-cream dark:hover:bg-butter dark:hover:border-butter dark:hover:text-ink dark:focus-visible:ring-butter dark:focus-visible:ring-offset-night-surface";
 
@@ -218,10 +218,10 @@ function ProjectsSection({
             text={copy.projectsTitle}
             as="h2"
             className={cn(
-              "font-stagheiz text-fg",
+              "font-display font-normal text-fg",
               isVi
-                ? "text-4xl sm:text-[52px] md:text-[66px] leading-[1.16] tracking-tight py-[0.06em]"
-                : "text-[44px] sm:text-[64px] md:text-[80px] leading-[0.94]"
+                ? "text-[30px] sm:text-[44px] md:text-[54px] leading-[1.24] tracking-normal py-[0.06em]"
+                : "text-[36px] sm:text-[52px] md:text-[64px] leading-[1.1] tracking-[-0.01em]"
             )}
           />
 
@@ -358,10 +358,10 @@ function ProjectsSection({
                   <div className="flex items-baseline justify-between gap-3">
                     <h3
                       className={cn(
-                        "font-stagheiz text-3xl md:text-[38px] desktop:text-[34px] text-fg py-[0.04em]",
+                        "font-display font-normal text-[24px] sm:text-[28px] desktop:text-[28px] text-fg py-[0.04em]",
                         isVi
-                          ? "leading-[1.16] tracking-[-0.02em]"
-                          : "leading-none tracking-[-0.04em]"
+                          ? "leading-[1.22] tracking-normal"
+                          : "leading-[1.12] tracking-[-0.01em]"
                       )}
                     >
                       {proj.client}
@@ -392,7 +392,7 @@ function ProjectsSection({
 
               {proj.review && (
                 <div className="theme-butter-card rounded-card-sm bg-butter border border-ink/[0.16] p-4">
-                  <p className="font-sans text-sm leading-[1.48] text-ink/90 mb-2">
+                  <p className="font-sans font-medium text-sm leading-[1.52] text-ink/90 mb-2">
                     &ldquo;{proj.review}&rdquo;
                   </p>
                   <div className="font-mono text-[11px] md:text-xs uppercase tracking-wider text-ink/70">

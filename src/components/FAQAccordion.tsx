@@ -66,7 +66,7 @@ export default function FAQAccordion({ items }: { items?: FAQItem[] }) {
                   <span className="font-mono text-xs tracking-eyebrow text-fg/70 shrink-0">
                     {numTag}
                   </span>
-                  <span className="font-sans text-[19px] md:text-[22px] font-medium tracking-[-0.02em] leading-[1.35] text-fg group-hover:text-accent transition-colors">
+                  <span className="font-sans text-[19px] md:text-[22px] font-semibold tracking-[-0.01em] leading-[1.38] text-fg group-hover:text-accent transition-colors">
                     {item.question}
                   </span>
                 </span>
@@ -107,7 +107,7 @@ export default function FAQAccordion({ items }: { items?: FAQItem[] }) {
                   }}
                   className="overflow-hidden"
                 >
-                  <p className="pb-[26px] pl-0 sm:pl-9 pr-0 md:pr-20 font-sans text-base md:text-[17px] leading-[1.58] tracking-[-0.01em] text-fg/75">
+                  <p className="pb-[26px] pl-0 sm:pl-9 pr-0 md:pr-20 font-sans text-base md:text-[17px] leading-[1.62] tracking-normal text-fg/75">
                     {item.answer}
                   </p>
                 </motion.div>

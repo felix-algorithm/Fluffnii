@@ -166,7 +166,7 @@ function HeroSection({
                 </span>
               </a>
               {statusNote && (
-                <p className="font-sans text-xs sm:text-[13px] text-fg/70 max-w-[460px]">
+                <p className="font-sans font-medium text-xs sm:text-[13px] text-fg/70 max-w-[460px]">
                   {statusNote}
                 </p>
               )}
@@ -183,14 +183,14 @@ function HeroSection({
               delay={instantReveal ? 0 : 0.14}
               stagger={0.045}
               className={cn(
-                "font-stagheiz text-fg text-studio-hero",
+                "font-display font-normal text-fg text-studio-hero",
                 isVi
-                  ? "text-[clamp(34px,9.6vw,52px)] sm:text-[66px] md:text-[80px] lg:text-[clamp(52px,5.6vw,88px)] leading-[1.18] tracking-[-0.015em]"
-                  : "text-[clamp(42px,12vw,58px)] sm:text-[78px] md:text-[94px] lg:text-[clamp(64px,6.6vw,104px)] leading-[0.94] tracking-[-0.015em]"
+                  ? "text-[clamp(32px,8.2vw,48px)] sm:text-[56px] md:text-[68px] lg:text-[clamp(46px,4.8vw,72px)] leading-[1.24] tracking-normal"
+                  : "text-[clamp(36px,9.4vw,52px)] sm:text-[64px] md:text-[76px] lg:text-[clamp(52px,5.5vw,84px)] leading-[1.08] tracking-[-0.01em]"
               )}
             />
 
-            <p className="font-sans font-normal text-[19px] md:text-[22px] desktop:text-[25px] leading-[1.35] tracking-tight max-w-[540px] text-ink/75 dark:text-cream/75">
+            <p className="font-sans font-medium text-[18px] md:text-[21px] desktop:text-[24px] leading-[1.42] tracking-[-0.01em] max-w-[540px] text-ink/75 dark:text-cream/75">
               {copy.heroDesc}
             </p>
 
