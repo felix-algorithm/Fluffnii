@@ -159,6 +159,9 @@ export function SmoothScrollProvider({
 
   useEffect(() => {
     if (typeof window === "undefined") return;
+    if (document.documentElement.dataset.catTransitionActive === "true") {
+      return;
+    }
     const rafId = window.requestAnimationFrame(() => {
       lenisRef.current?.resize();
       ScrollTrigger.refresh();

@@ -14,7 +14,11 @@ import SakugaSoundToggle from "./SakugaSoundToggle";
 import { useDeviceTier } from "@/lib/deviceTier";
 import { useSmoothScroll } from "@/lib/smoothScroll";
 import { cn } from "@/lib/cn";
-import { isModifiedClick, navigateToHomeSection } from "@/lib/sectionScroll";
+import {
+  isModifiedClick,
+  navigateToHomeSection,
+  requestCatRouteTransition,
+} from "@/lib/sectionScroll";
 
 export interface NavbarProps {
   commissionOpen?: boolean;
@@ -316,6 +320,14 @@ export default function Navbar(props?: NavbarProps) {
                       if (item.sectionId && !isModifiedClick(e)) {
                         e.preventDefault();
                         handleSectionNavigation(item.sectionId);
+                      } else if (
+                        !item.sectionId &&
+                        item.href === "/accessories" &&
+                        pathname !== "/accessories" &&
+                        !isModifiedClick(e)
+                      ) {
+                        e.preventDefault();
+                        requestCatRouteTransition("/accessories", router);
                       }
                     }}
                     className={cn(
@@ -425,6 +437,14 @@ export default function Navbar(props?: NavbarProps) {
                         if (item.sectionId && !isModifiedClick(e)) {
                           e.preventDefault();
                           handleSectionNavigation(item.sectionId);
+                        } else if (
+                          !item.sectionId &&
+                          item.href === "/accessories" &&
+                          pathname !== "/accessories" &&
+                          !isModifiedClick(e)
+                        ) {
+                          e.preventDefault();
+                          requestCatRouteTransition("/accessories", router);
                         }
                       }}
                       className={cn(

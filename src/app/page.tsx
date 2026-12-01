@@ -18,7 +18,11 @@ import ContactQuoteSection from "@/components/home/ContactQuoteSection";
 import { useLang } from "@/components/LanguageProvider";
 import { useSmoothScroll } from "@/lib/smoothScroll";
 import { HOME_COPY } from "@/lib/homeCopy";
-import { consumePendingSection, scrollToSection } from "@/lib/sectionScroll";
+import {
+  consumePendingSection,
+  extractHomeSection,
+  scrollToSection,
+} from "@/lib/sectionScroll";
 
 interface CommissionStatusState {
   open: boolean;
@@ -81,7 +85,13 @@ export default function HomePage() {
   }, []);
 
   useEffect(() => {
-    const pendingSection = consumePendingSection();
+    const activeCatTransition = document.querySelector(
+      '[data-cat-route-transition="true"][data-transition-active="true"]'
+    );
+    if (activeCatTransition) return;
+
+    const pendingSection =
+      consumePendingSection() ?? extractHomeSection(window.location.hash);
     if (!pendingSection) return;
     const timer = window.setTimeout(() => {
       navigateRef.current(pendingSection);

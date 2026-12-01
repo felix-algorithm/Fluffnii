@@ -33,7 +33,10 @@ import MagneticButton from "@/components/motion/MagneticButton";
 import { useLang, type Lang } from "@/components/LanguageProvider";
 import { useSmoothScroll } from "@/lib/smoothScroll";
 import { useDeviceTier } from "@/lib/deviceTier";
-import { isModifiedClick } from "@/lib/sectionScroll";
+import {
+  isModifiedClick,
+  requestCatRouteTransition,
+} from "@/lib/sectionScroll";
 import {
   fireSakugaAdd,
   fireSakugaCopy,
@@ -739,12 +742,10 @@ export default function AccessoriesShop() {
     (e?: React.MouseEvent<HTMLAnchorElement>) => {
       if (e && isModifiedClick(e)) return;
       e?.preventDefault();
-      try {
-        window.sessionStorage.setItem(INTRO_SEEN_KEY, "1");
-      } catch {
-        // Storage unavailable
-      }
-      router.push(bundleHref);
+      requestCatRouteTransition(bundleHref, router, {
+        scroll: false,
+        sectionId: "contact",
+      });
     },
     [bundleHref, router]
   );

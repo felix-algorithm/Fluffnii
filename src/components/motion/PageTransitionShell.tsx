@@ -2,12 +2,8 @@
 
 import React, { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useDeviceTier } from "@/lib/deviceTier";
-import { useSmoothScroll } from "@/lib/smoothScroll";
-
-gsap.registerPlugin(ScrollTrigger);
+import CatRouteTransition from "@/components/motion/CatRouteTransition";
 
 export interface PageTransitionShellProps {
   children: React.ReactNode;
@@ -15,9 +11,9 @@ export interface PageTransitionShellProps {
 }
 
 /**
- * Provides a top scroll-progress hairline and a lightweight fixed curtain sweep
- * across Next.js route changes without wrapping children in a CSS transform
- * (preserving `position: sticky` inside child chapters).
+ * Provides a top scroll-progress hairline and the Minni "Chạy vào ngủ"
+ * running-cat transition across Next.js route changes without wrapping
+ * children in a CSS transform (preserving `position: sticky` inside child chapters).
  */
 export default function PageTransitionShell({
   children,
@@ -25,12 +21,8 @@ export default function PageTransitionShell({
 }: PageTransitionShellProps) {
   const pathname = usePathname();
   const { isReducedMotion } = useDeviceTier();
-  const { refresh } = useSmoothScroll();
 
   const progressBarRef = useRef<HTMLDivElement>(null);
-  const curtainRef = useRef<HTMLDivElement>(null);
-  const hasMountedRef = useRef(false);
-  const lastPathnameRef = useRef(pathname);
 
   useEffect(() => {
     if (!showProgressBar || typeof window === "undefined") return;
@@ -69,45 +61,6 @@ export default function PageTransitionShell({
     };
   }, [showProgressBar, isReducedMotion, pathname]);
 
-  useEffect(() => {
-    if (!hasMountedRef.current) {
-      hasMountedRef.current = true;
-      lastPathnameRef.current = pathname;
-      return;
-    }
-
-    if (lastPathnameRef.current === pathname) {
-      return;
-    }
-    lastPathnameRef.current = pathname;
-
-    const curtain = curtainRef.current;
-    if (!curtain || isReducedMotion) {
-      refresh();
-      return;
-    }
-
-    const ctx = gsap.context(() => {
-      gsap.killTweensOf(curtain);
-      gsap.set(curtain, {
-        autoAlpha: 1,
-        scaleY: 1,
-        transformOrigin: "top center",
-      });
-      gsap.to(curtain, {
-        scaleY: 0,
-        duration: 0.52,
-        ease: "expo.out",
-        onComplete: () => {
-          gsap.set(curtain, { autoAlpha: 0 });
-          refresh();
-        },
-      });
-    }, curtainRef);
-
-    return () => ctx.revert();
-  }, [pathname, isReducedMotion, refresh]);
-
   return (
     <>
       {showProgressBar && !isReducedMotion && (
@@ -117,18 +70,13 @@ export default function PageTransitionShell({
         >
           <div
             ref={progressBarRef}
-            className="w-full h-full origin-left bg-espresso dark:bg-butter will-change-transform"
+            className="w-full h-full origin-left bg-espresso dark:bg-butter"
             style={{ transform: "scaleX(0)" }}
           />
         </div>
       )}
 
-      <div
-        ref={curtainRef}
-        aria-hidden="true"
-        className="fixed inset-0 z-[75] pointer-events-none bg-espresso dark:bg-night-surface opacity-0"
-        style={{ transform: "scaleY(0)" }}
-      />
+      <CatRouteTransition pathname={pathname} />
 
       {children}
     </>
