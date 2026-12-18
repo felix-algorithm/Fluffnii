@@ -1,30 +1,32 @@
 /* Lucian UX/UI Prompt #219 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#219 */
-:root,
-:root[data-theme="light"] {
-  color-scheme: light;
-  --ux-page: #f5f8fc;
-  --ux-surface: #ffffff;
-  --ux-surface-2: #dce8f5;
-  --ux-surface-3: #c7daee;
-  --ux-ink: #111622;
-  --ux-line: rgba(17, 22, 34, 0.16);
-  --ux-accent: #1e3557;
-  --ux-shadow-strong: rgba(17, 22, 34, 0.24);
+:root {
+  --ux-page: var(--sticker-paper, #f7f3e9);
+  --ux-surface: var(--sticker-paper-3, #fefcf8);
+  --ux-surface-2: var(--sticker-paper-2, #f0eadc);
+  --ux-surface-3: oklch(88.5% 0.022 85);
+  --ux-ink: var(--sticker-ink, #1f130b);
+  --ux-line: var(--sticker-edge, #1f130b);
+  --ux-accent: var(--sticker-accent, #c6003c);
+  --ux-shadow-strong: rgba(31, 19, 11, 0.28);
   --ux-ease: cubic-bezier(0.22, 1, 0.36, 1);
   --ux-spring: cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
 }
 
 :root[data-theme="dark"],
 [data-theme="dark"] {
   color-scheme: dark;
-  --ux-page: #0b0f17;
-  --ux-surface: #141b28;
-  --ux-surface-2: #1a2436;
-  --ux-surface-3: #233047;
-  --ux-ink: #f5f8fc;
-  --ux-line: rgba(245, 248, 252, 0.16);
-  --ux-accent: #fff0a6;
-  --ux-shadow-strong: rgba(0, 0, 0, 0.72);
+  --ux-page: var(--sticker-paper, #110e08);
+  --ux-surface: var(--sticker-paper-3, #242018);
+  --ux-surface-2: var(--sticker-paper-2, #1a1710);
+  --ux-surface-3: oklch(29% 0.016 84);
+  --ux-ink: var(--sticker-ink, #f2efe6);
+  --ux-line: var(--sticker-edge, #8c8273);
+  --ux-accent: var(--sticker-accent, #fa7381);
+  --ux-shadow-strong: rgba(9, 8, 6, 0.82);
 }
 
 .ux {

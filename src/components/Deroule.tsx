@@ -60,7 +60,7 @@ function StepItem({
       }}
     >
       <div
-        className="rounded-full bg-cream dark:bg-night-elevated border-[1.5px] border-ink/[0.16] dark:border-cream/[0.18] flex items-center justify-center relative overflow-hidden shrink-0"
+        className="rounded-full bg-[var(--sticker-paper-3)] border-2 border-[var(--sticker-edge)] shadow-[2px_2px_0_var(--sticker-shadow)] flex items-center justify-center relative overflow-hidden shrink-0"
         style={{
           width: "var(--node)",
           height: "var(--node)",
@@ -68,12 +68,12 @@ function StepItem({
           ...(trackColor ? { borderColor: trackColor } : {}),
         }}
       >
-        <span className="font-mono text-[13px] z-[1] select-none text-ink/[0.72] dark:text-cream/70">
+        <span className="font-mono text-[13px] z-[1] select-none text-[var(--sticker-muted)]">
           {nodeLabel}
         </span>
 
         <motion.div
-          className="absolute inset-0 rounded-full bg-ink dark:bg-butter flex items-center justify-center z-[2]"
+          className="absolute inset-0 rounded-full bg-[var(--sticker-accent)] flex items-center justify-center z-[2]"
           style={
             isReducedMotion
               ? {
@@ -89,7 +89,7 @@ function StepItem({
           }
         >
           <span
-            className="font-mono text-[13px] font-bold select-none text-cream dark:text-ink"
+            className="font-mono text-[13px] font-bold select-none text-[var(--sticker-accent-ink)]"
             style={
               couleurFondPastille ? { color: couleurFondPastille } : undefined
             }
@@ -111,8 +111,8 @@ function StepItem({
         }
       >
         {item.tag && (
-          <div className="flex items-center gap-2 font-mono text-[12px] sm:text-[13px] tracking-eyebrow uppercase text-ink/[0.72] dark:text-cream/70">
-            <span className="text-fg/70">
+          <div className="flex items-center gap-2 font-mono text-[12px] sm:text-[13px] tracking-eyebrow uppercase text-[var(--sticker-muted)]">
+            <span>
               {stepPrefix} {nodeLabel}
             </span>
             <span aria-hidden="true">·</span>
@@ -121,13 +121,13 @@ function StepItem({
         )}
         <h3
           className={cn(
-            "font-display font-normal text-[clamp(20px,2.3vw,30px)] leading-[1.14] vi:leading-[1.24] tracking-[-0.01em] vi:tracking-normal text-ink dark:text-cream m-0 py-[0.06em]"
+            "font-display font-normal text-[clamp(20px,2.3vw,30px)] leading-[1.14] vi:leading-[1.24] tracking-[-0.01em] vi:tracking-normal text-[var(--sticker-ink)] m-0 py-[0.06em]"
           )}
           style={couleurTexte ? { color: couleurTexte } : undefined}
         >
           {item.titre}
         </h3>
-        <p className="font-sans font-normal text-[16.5px] leading-[1.6] tracking-normal text-ink/[0.75] dark:text-cream/75 max-w-[540px] m-0">
+        <p className="font-sans font-normal text-[16.5px] leading-[1.6] tracking-normal text-[var(--sticker-ink-2)] max-w-[540px] m-0">
           {item.desc}
         </p>
       </motion.div>
@@ -175,13 +175,13 @@ export default function Deroule({
     >
       <div
         aria-hidden="true"
-        className="absolute left-[calc(var(--node)/2-1px)] top-[calc(var(--node)/2)] bottom-[calc(var(--node)/2)] w-[2px] rounded-[2px] bg-ink/[0.16] dark:bg-cream/[0.18]"
+        className="absolute left-[calc(var(--node)/2-1px)] top-[calc(var(--node)/2)] bottom-[calc(var(--node)/2)] w-[2px] rounded-[2px] bg-[var(--sticker-rule)]"
         style={trackColor ? { background: trackColor } : undefined}
       />
 
       <motion.div
         aria-hidden="true"
-        className="absolute left-[calc(var(--node)/2-1px)] top-[calc(var(--node)/2)] bottom-[calc(var(--node)/2)] w-[2px] rounded-[2px] bg-ink dark:bg-butter origin-top"
+        className="absolute left-[calc(var(--node)/2-1px)] top-[calc(var(--node)/2)] bottom-[calc(var(--node)/2)] w-[2px] rounded-[2px] bg-[var(--sticker-accent)] origin-top"
         style={{
           scaleY: isReducedMotion ? 1 : progress,
           ...(couleurAccent ? { background: couleurAccent } : {}),

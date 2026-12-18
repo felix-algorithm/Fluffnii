@@ -1,6 +1,12 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
@@ -22,9 +28,8 @@ import { useLang, type Lang } from "@/components/LanguageProvider";
 import { useSmoothScroll } from "@/lib/smoothScroll";
 import { isModifiedClick, navigateToHomeSection } from "@/lib/sectionScroll";
 import { LEGAL_COPY } from "@/lib/studioExtraCopy";
+import { EASE } from "@/lib/motionTokens";
 import { cn } from "@/lib/cn";
-
-const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
 const LEGAL_UI: Record<
   Lang,
@@ -108,6 +113,35 @@ export default function LegalContent() {
 
   const [activeId, setActiveId] = useState<string>(tocItems[0]?.id ?? "legal-001");
   const [mobileTocOpen, setMobileTocOpen] = useState(false);
+  const mobileTocContainerRef = useRef<HTMLDivElement | null>(null);
+  const mobileTocBtnRef = useRef<HTMLButtonElement | null>(null);
+
+  useEffect(() => {
+    if (!mobileTocOpen) return;
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        setMobileTocOpen(false);
+        mobileTocBtnRef.current?.focus();
+      }
+    };
+
+    const onPointerDown = (e: PointerEvent) => {
+      const container = mobileTocContainerRef.current;
+      if (!container) return;
+      if (e.target instanceof Node && !container.contains(e.target)) {
+        setMobileTocOpen(false);
+      }
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("pointerdown", onPointerDown);
+    };
+  }, [mobileTocOpen]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -190,9 +224,9 @@ export default function LegalContent() {
     >
       <Navbar />
 
-      <main className="flex-1 w-full">
+      <main id="main" className="flex-1 w-full">
         {/* Top Editorial Banner */}
-        <header className="relative overflow-hidden border-b studio-hairline pt-[124px] md:pt-[144px] pb-12 md:pb-14">
+        <header className="relative overflow-hidden border-b-2 border-[var(--sticker-edge)] pt-[124px] md:pt-[144px] pb-12 md:pb-14">
           <span
             aria-hidden="true"
             className="studio-grid-bg absolute inset-0 pointer-events-none"
@@ -208,27 +242,27 @@ export default function LegalContent() {
                       navigateToHomeSection("top", pathname, router);
                     }
                   }}
-                  className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-eyebrow text-fg/75 hover:text-fg transition-colors focus-ring rounded"
+                  className="min-h-10 sm:min-h-0 inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-eyebrow text-[var(--sticker-ink-2)] hover:text-[var(--sticker-ink)] transition-colors focus-ring rounded"
                 >
                   <ArrowLeft className="w-3.5 h-3.5" />
                   {ui.backHome}
                 </Link>
-                <span aria-hidden="true" className="text-fg/30">
+                <span aria-hidden="true" className="text-[var(--sticker-muted)]">
                   /
                 </span>
-                <span className="font-mono text-[11px] uppercase tracking-eyebrow text-fg/75">
+                <span className="font-mono text-[11px] uppercase tracking-eyebrow text-[var(--sticker-muted)]">
                   {copy.eyebrow}
                 </span>
               </div>
 
               <div className="flex flex-wrap items-center gap-3">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border studio-hairline bg-surface-alt/70 font-mono text-[10px] uppercase tracking-eyebrow text-fg/80">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-[var(--sticker-edge)] bg-[var(--sticker-paper-2)] font-mono text-[10px] uppercase tracking-eyebrow text-[var(--sticker-ink-2)]">
                   <Clock className="w-3 h-3" />
                   {ui.readTime}
                 </span>
                 <Link
                   href="/terms"
-                  className="inline-flex items-center gap-1 font-mono text-[11px] uppercase tracking-eyebrow text-fg/75 hover:text-fg underline underline-offset-4 focus-ring rounded"
+                  className="min-h-10 sm:min-h-0 inline-flex items-center gap-1 font-mono text-[11px] uppercase tracking-eyebrow text-[var(--sticker-ink-2)] hover:text-[var(--sticker-ink)] underline underline-offset-4 focus-ring rounded"
                 >
                   <span>{ui.termsCrossLink}</span>
                   <ArrowUpRight className="w-3.5 h-3.5" />
@@ -241,9 +275,9 @@ export default function LegalContent() {
                 as="h1"
                 immediate
                 text={copy.title}
-                className="font-display font-normal text-fg text-studio-hero"
+                className="font-display font-normal text-[var(--sticker-ink)] text-studio-hero"
               />
-              <p className="font-mono text-xs uppercase tracking-eyebrow text-fg/70">
+              <p className="font-mono text-xs uppercase tracking-eyebrow text-[var(--sticker-muted)]">
                 {copy.updated}
               </p>
             </div>
@@ -253,16 +287,18 @@ export default function LegalContent() {
                 <div
                   key={chip.label}
                   className={cn(
-                    "rounded-card-sm border px-5 py-4 flex flex-col gap-1.5",
+                    "rounded-card-sm border-2 border-[var(--sticker-edge)] shadow-[4px_4px_0_var(--sticker-shadow)] px-5 py-4 flex flex-col gap-1.5",
                     idx === 0
-                      ? "theme-butter-card bg-butter/90 border-ink/20 text-ink"
-                      : "bg-white/85 dark:bg-night-surface/95 studio-hairline text-fg"
+                      ? "theme-butter-card bg-butter text-ink"
+                      : "bg-[var(--sticker-paper-3)] text-[var(--sticker-ink)]"
                   )}
                 >
                   <span
                     className={cn(
                       "font-mono text-[10px] uppercase tracking-eyebrow",
-                      idx === 0 ? "text-ink/75 font-bold" : "text-fg/65"
+                      idx === 0
+                        ? "text-ink/80 font-bold"
+                        : "text-[var(--sticker-muted)]"
                     )}
                   >
                     {chip.label}
@@ -295,29 +331,34 @@ export default function LegalContent() {
         {/* Mobile Collapsible Section Index Pill */}
         {activeItem && (
           <div className="lg:hidden sticky top-[82px] sm:top-[88px] z-30 px-4 sm:px-6 pt-3 pointer-events-none">
-            <div className="max-w-[680px] mx-auto pointer-events-auto">
+            <div
+              ref={mobileTocContainerRef}
+              className="max-w-[680px] mx-auto pointer-events-auto"
+            >
               <button
+                ref={mobileTocBtnRef}
                 type="button"
                 aria-expanded={mobileTocOpen}
+                aria-controls="legal-mobile-toc"
                 aria-label={ui.toggleTocAria}
                 onClick={() => setMobileTocOpen((prev) => !prev)}
-                className="w-full rounded-full border studio-hairline-strong backdrop-blur-xl bg-cream/95 dark:bg-night-surface/95 px-4 py-2.5 flex items-center justify-between gap-3 shadow-card cursor-pointer focus-ring"
+                className="w-full min-h-11 rounded-full border-2 border-[var(--sticker-edge)] backdrop-blur-xl bg-[var(--sticker-paper-3)] px-4 py-2.5 flex items-center justify-between gap-3 shadow-[4px_4px_0_var(--sticker-shadow)] cursor-pointer focus-ring"
               >
                 <div className="flex items-center gap-2.5 min-w-0">
                   <span className="px-2 py-0.5 rounded-full bg-ink text-butter dark:bg-butter dark:text-ink font-mono text-[10px] font-bold shrink-0">
                     {activeItem.num}
                   </span>
-                  <span className="font-sans text-xs font-semibold truncate text-fg">
+                  <span className="font-sans text-xs font-semibold truncate text-[var(--sticker-ink)]">
                     {activeItem.title}
                   </span>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
-                  <span className="font-mono text-[10px] text-fg/65">
+                  <span className="font-mono text-[10px] text-[var(--sticker-muted)]">
                     {ui.sectionCounter(activeIndex + 1, tocItems.length)}
                   </span>
                   <ChevronDown
                     className={cn(
-                      "w-4 h-4 text-fg/75 transition-transform duration-300",
+                      "w-4 h-4 text-[var(--sticker-ink-2)] transition-transform duration-300",
                       mobileTocOpen && "rotate-180"
                     )}
                   />
@@ -327,12 +368,13 @@ export default function LegalContent() {
               <AnimatePresence>
                 {mobileTocOpen && (
                   <motion.nav
+                    id="legal-mobile-toc"
                     aria-label={ui.tocLabel}
                     initial={{ opacity: 0, y: -6, scale: 0.98 }}
                     animate={{ opacity: 1, y: 6, scale: 1 }}
                     exit={{ opacity: 0, y: -6, scale: 0.98 }}
                     transition={{ duration: 0.22, ease: EASE }}
-                    className="mt-1 rounded-2xl border studio-hairline-strong bg-cream/98 dark:bg-night-surface/98 backdrop-blur-xl p-2 shadow-modal flex flex-col gap-1"
+                    className="mt-1 rounded-2xl border-2 border-[var(--sticker-edge)] bg-[var(--sticker-paper-3)] backdrop-blur-xl p-2 shadow-[6px_6px_0_var(--sticker-shadow)] flex flex-col gap-1"
                   >
                     {tocItems.map((item) => {
                       const isActive = item.id === activeId;
@@ -340,12 +382,13 @@ export default function LegalContent() {
                         <button
                           key={item.id}
                           type="button"
+                          aria-current={isActive ? "true" : undefined}
                           onClick={() => jumpToClause(item.id)}
                           className={cn(
-                            "w-full text-left rounded-xl px-3 py-2.5 flex items-center gap-3 transition-colors cursor-pointer focus-ring",
+                            "w-full min-h-11 text-left rounded-xl px-3 py-2.5 flex items-center gap-3 transition-colors cursor-pointer focus-ring",
                             isActive
                               ? "bg-ink text-cream dark:bg-butter dark:text-ink"
-                              : "text-fg/80 hover:bg-surface-alt/70"
+                              : "text-[var(--sticker-ink)] hover:bg-[var(--sticker-paper-2)]"
                           )}
                         >
                           <span
@@ -353,7 +396,7 @@ export default function LegalContent() {
                               "font-mono text-[10px] shrink-0",
                               isActive
                                 ? "text-butter dark:text-ink font-bold"
-                                : "text-fg/60"
+                                : "text-[var(--sticker-muted)]"
                             )}
                           >
                             {item.num}
@@ -376,23 +419,23 @@ export default function LegalContent() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
             {/* Sticky Desktop Table of Contents */}
             <aside className="hidden lg:block lg:col-span-4 lg:sticky lg:top-[108px]">
-              <div className="rounded-[24px] border studio-hairline bg-white/85 dark:bg-night-surface/95 p-6 shadow-card flex flex-col gap-5">
+              <div className="rounded-[24px] border-2 border-[var(--sticker-edge)] bg-[var(--sticker-paper-3)] p-6 shadow-[5px_5px_0_var(--sticker-shadow)] flex flex-col gap-5">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-[11px] uppercase tracking-eyebrow text-fg/75 inline-flex items-center gap-2">
+                  <span className="font-mono text-[11px] uppercase tracking-eyebrow text-[var(--sticker-muted)] inline-flex items-center gap-2">
                     <FileText className="w-3.5 h-3.5" />
                     {ui.tocLabel}
                   </span>
-                  <span className="font-mono text-[11px] font-bold text-fg/75">
+                  <span className="font-mono text-[11px] font-bold text-[var(--sticker-muted)]">
                     {ui.sectionCounter(activeIndex + 1, tocItems.length)}
                   </span>
                 </div>
 
                 <div
                   aria-hidden="true"
-                  className="h-[3px] w-full rounded-full bg-fg/10 overflow-hidden"
+                  className="h-[3px] w-full rounded-full bg-[var(--sticker-rule)] overflow-hidden"
                 >
                   <div
-                    className="h-full rounded-full bg-ink dark:bg-butter transition-all duration-300 ease-studio"
+                    className="h-full rounded-full bg-[var(--sticker-ink)] dark:bg-butter transition-all duration-300 ease-studio"
                     style={{ width: `${progressRatio}%` }}
                   />
                 </div>
@@ -407,10 +450,10 @@ export default function LegalContent() {
                         onClick={() => jumpToClause(item.id)}
                         aria-current={isActive ? "true" : undefined}
                         className={cn(
-                          "w-full text-left rounded-xl px-3.5 py-2.5 flex items-baseline gap-3 border transition-all duration-200 cursor-pointer focus-ring",
+                          "w-full min-h-11 text-left rounded-xl px-3.5 py-2.5 flex items-baseline gap-3 border-2 transition-all duration-200 cursor-pointer focus-ring",
                           isActive
-                            ? "bg-ink text-cream border-ink dark:bg-butter dark:text-ink dark:border-butter shadow-sm"
-                            : "border-transparent text-fg/75 hover:text-fg hover:bg-surface-alt/65"
+                            ? "bg-ink text-cream border-ink dark:bg-butter dark:text-ink dark:border-butter shadow-[3px_3px_0_var(--sticker-shadow)]"
+                            : "border-transparent text-[var(--sticker-ink-2)] hover:text-[var(--sticker-ink)] hover:bg-[var(--sticker-paper-2)]"
                         )}
                       >
                         <span
@@ -418,7 +461,7 @@ export default function LegalContent() {
                             "font-mono text-[10px] shrink-0",
                             isActive
                               ? "text-butter dark:text-ink font-bold"
-                              : "text-fg/55"
+                              : "text-[var(--sticker-muted)]"
                           )}
                         >
                           {item.num}
@@ -431,17 +474,17 @@ export default function LegalContent() {
                   })}
                 </nav>
 
-                <div className="pt-4 border-t studio-hairline flex flex-col gap-3">
+                <div className="pt-4 border-t-2 border-dashed border-[var(--sticker-rule)] flex flex-col gap-3">
                   <Link
                     href="/terms"
-                    className="w-full min-h-11 rounded-full border studio-hairline-strong px-4 py-2.5 font-sans text-sm font-medium text-fg hover:bg-ink hover:text-cream dark:hover:bg-butter dark:hover:text-ink transition-colors inline-flex items-center justify-center gap-2 no-underline focus-ring"
+                    className="w-full min-h-11 rounded-full border-2 border-[var(--sticker-edge)] bg-[var(--sticker-paper)] shadow-[3px_3px_0_var(--sticker-shadow)] px-4 py-2.5 font-sans text-sm font-medium text-[var(--sticker-ink)] hover:bg-[var(--sticker-ink)] hover:text-[var(--sticker-paper-3)] dark:hover:bg-butter dark:hover:text-ink transition-colors inline-flex items-center justify-center gap-2 no-underline focus-ring"
                   >
                     <span>{ui.termsCrossLink}</span>
                     <ArrowUpRight className="w-4 h-4" />
                   </Link>
                   <a
                     href="mailto:FluffNii.furries@gmail.com"
-                    className="inline-flex items-center gap-1.5 font-mono text-xs text-fg/70 hover:text-fg transition-colors truncate focus-ring rounded"
+                    className="min-h-10 sm:min-h-0 inline-flex items-center gap-1.5 font-mono text-xs text-[var(--sticker-muted)] hover:text-[var(--sticker-ink)] transition-colors truncate focus-ring rounded"
                   >
                     <Mail className="w-3.5 h-3.5 shrink-0" />
                     <span className="truncate">FluffNii.furries@gmail.com</span>
@@ -460,26 +503,26 @@ export default function LegalContent() {
                     key={sec.num}
                     id={secId}
                     className={cn(
-                      "scroll-mt-[120px] rounded-[24px] border p-6 sm:p-8 transition-colors duration-300 bg-white/90 dark:bg-night-surface/95",
+                      "scroll-mt-[120px] rounded-[24px] border-2 border-[var(--sticker-edge)] p-6 sm:p-8 transition-[box-shadow,border-color,background-color] duration-300 bg-[var(--sticker-paper-3)]",
                       isActive
-                        ? "border-ink/35 dark:border-butter/50 shadow-card"
-                        : "studio-hairline"
+                        ? "shadow-[6px_6px_0_var(--sticker-shadow)]"
+                        : "shadow-[4px_4px_0_var(--sticker-shadow)]"
                     )}
                   >
-                    <div className="flex flex-wrap items-baseline gap-3.5 pb-5 border-b studio-hairline">
+                    <div className="flex flex-wrap items-baseline gap-3.5 pb-5 border-b-2 border-dashed border-[var(--sticker-rule)]">
                       <span
                         className={cn(
-                          "px-2.5 py-0.5 rounded-full font-mono text-[11px] uppercase tracking-eyebrow",
+                          "px-2.5 py-0.5 rounded-full font-mono text-[11px] uppercase tracking-eyebrow border",
                           isActive
-                            ? "bg-ink text-butter dark:bg-butter dark:text-ink font-bold"
-                            : "bg-surface-alt text-fg/75"
+                            ? "bg-ink text-butter border-ink dark:bg-butter dark:text-ink dark:border-butter font-bold"
+                            : "bg-[var(--sticker-paper-2)] text-[var(--sticker-ink-2)] border-[var(--sticker-rule)]"
                         )}
                       >
                         {sec.num}
                       </span>
                       <h2
                         className={cn(
-                          "font-display font-normal text-fg py-[0.04em]",
+                          "font-display font-normal text-[var(--sticker-ink)] py-[0.04em]",
                           isVi
                             ? "text-[19px] sm:text-[22px] leading-[1.26] tracking-normal"
                             : "text-[21px] sm:text-[24px] leading-[1.14] tracking-[-0.01em]"
@@ -497,7 +540,7 @@ export default function LegalContent() {
                           return (
                             <div
                               key={pIdx}
-                              className="rounded-2xl border studio-hairline bg-canvas dark:bg-night-elevated p-4 sm:p-5 font-mono text-[12.5px] sm:text-[13px] leading-[1.75] text-fg/90 whitespace-pre-line break-words"
+                              className="rounded-2xl border-2 border-[var(--sticker-edge)] bg-[var(--sticker-paper)] shadow-[3px_3px_0_var(--sticker-shadow)] p-4 sm:p-5 font-mono text-[12.5px] sm:text-[13px] leading-[1.75] text-[var(--sticker-ink)] whitespace-pre-line break-words"
                             >
                               {p}
                             </div>
@@ -506,7 +549,7 @@ export default function LegalContent() {
                         return (
                           <p
                             key={pIdx}
-                            className="font-sans text-[15.5px] md:text-[16.5px] leading-[1.65] text-fg/85 whitespace-pre-line"
+                            className="font-sans text-[15.5px] md:text-[16.5px] leading-[1.65] text-[var(--sticker-ink-2)] whitespace-pre-line"
                           >
                             {p}
                           </p>
@@ -518,25 +561,25 @@ export default function LegalContent() {
               })}
 
               {/* Closing Data Request Banner */}
-              <section className="rounded-[26px] bg-ink dark:bg-night-surface text-cream p-6 sm:p-8 border border-cream/15 flex flex-col gap-4 relative overflow-hidden">
+              <section className="rounded-[26px] bg-[var(--sticker-footer-bg)] text-[var(--sticker-footer-title)] p-6 sm:p-8 border-2 border-[var(--sticker-edge)] shadow-[6px_6px_0_var(--sticker-shadow)] flex flex-col gap-4 relative overflow-hidden">
                 <span
                   aria-hidden="true"
                   className="studio-grid-bg absolute inset-0 pointer-events-none opacity-40"
                 />
                 <div className="relative z-10 flex items-start gap-3">
-                  <ShieldCheck className="w-5 h-5 text-butter shrink-0 mt-1" />
+                  <ShieldCheck className="w-5 h-5 text-[var(--sticker-footer-hover)] shrink-0 mt-1" />
                   <div className="flex flex-col gap-1.5">
-                    <h3
+                    <h2
                       className={cn(
-                        "font-display font-normal text-cream py-[0.04em]",
+                        "font-display font-normal text-[var(--sticker-footer-title)] py-[0.04em]",
                         isVi
                           ? "text-[19px] sm:text-[22px] leading-[1.26] tracking-normal"
                           : "text-[22px] sm:text-[26px] leading-[1.14] tracking-[-0.01em]"
                       )}
                     >
                       {ui.contactBannerTitle}
-                    </h3>
-                    <p className="font-sans text-[15px] leading-[1.6] text-cream/80 max-w-[560px]">
+                    </h2>
+                    <p className="font-sans text-[15px] leading-[1.6] text-[var(--sticker-footer-ink)] max-w-[560px]">
                       {ui.contactBannerBody}
                     </p>
                   </div>
@@ -548,10 +591,11 @@ export default function LegalContent() {
                     href="mailto:FluffNii.furries@gmail.com"
                     variant="light"
                     showArrow={false}
+                    className="theme-butter-card dark:focus-visible:ring-butter"
                   />
                   <Link
                     href="/terms"
-                    className="inline-flex items-center gap-2 rounded-full border border-cream/30 px-5 py-3.5 font-sans text-[15px] font-medium text-cream hover:bg-cream hover:text-ink transition-colors no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter"
+                    className="min-h-12 inline-flex items-center gap-2 rounded-full border-2 border-[var(--sticker-footer-rule)] px-5 py-3.5 font-sans text-[15px] font-medium text-[var(--sticker-footer-title)] hover:bg-cream hover:text-ink transition-colors no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter"
                   >
                     <span>{ui.termsCrossLink}</span>
                     <ArrowUpRight className="w-4 h-4" />

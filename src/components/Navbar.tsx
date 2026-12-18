@@ -13,6 +13,7 @@ import LucianLanguageSwitch from "./LucianLanguageSwitch";
 import SakugaSoundToggle from "./SakugaSoundToggle";
 import { useDeviceTier } from "@/lib/deviceTier";
 import { useSmoothScroll } from "@/lib/smoothScroll";
+import { EASE, INTRO_SEEN_KEY } from "@/lib/motionTokens";
 import { cn } from "@/lib/cn";
 import {
   isModifiedClick,
@@ -34,22 +35,98 @@ const NAV_LINKS = [
   { href: "/accessories", label: { en: "Accessories", vi: "Phụ kiện" } },
 ];
 
-const HOME_TRACKED_SECTIONS = ["studio", "pour-qui", "pourquoi", "methode", "projets", "offres", "deroule", "faq"];
+const HOME_TRACKED_SECTIONS = [
+  "studio",
+  "pour-qui",
+  "pourquoi",
+  "methode",
+  "projets",
+  "offres",
+  "deroule",
+  "faq",
+];
 
 const FOCUS_RING =
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-cream dark:focus-visible:ring-butter dark:focus-visible:ring-offset-night-surface";
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sticker-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--sticker-paper)]";
+
+const MOBILE_DRAWER_ID = "mobile-nav-drawer";
+
+let cachedCommissionBadge: { loaded: boolean; open: boolean } | null = null;
+
+function getFocusableElements(container: HTMLElement | null): HTMLElement[] {
+  if (!container) return [];
+  const candidates = container.querySelectorAll<HTMLElement>(
+    'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'
+  );
+  return Array.from(candidates).filter(
+    (el) => el.offsetParent !== null || el.getClientRects().length > 0
+  );
+}
 
 export default function Navbar(props?: NavbarProps) {
-  const commissionOpen = props?.commissionOpen;
-  const commissionStatusLoaded = props?.commissionStatusLoaded;
+  const hasExternalCommissionProp = props?.commissionStatusLoaded !== undefined;
+
+  const [subpageStatus, setSubpageStatus] = useState<{
+    loaded: boolean;
+    open: boolean;
+  }>(() => cachedCommissionBadge ?? { loaded: false, open: true });
+
+  useEffect(() => {
+    if (hasExternalCommissionProp) {
+      if (
+        props?.commissionStatusLoaded &&
+        typeof props?.commissionOpen === "boolean"
+      ) {
+        cachedCommissionBadge = { loaded: true, open: props.commissionOpen };
+      }
+      return;
+    }
+
+    if (cachedCommissionBadge?.loaded) {
+      setSubpageStatus(cachedCommissionBadge);
+      return;
+    }
+
+    let active = true;
+    fetch("/api/commission-status", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { open?: boolean } | null) => {
+        if (!active || !data || typeof data.open !== "boolean") return;
+        const next = { loaded: true, open: data.open };
+        cachedCommissionBadge = next;
+        setSubpageStatus(next);
+      })
+      .catch(() => {
+        // Keep badge hidden if status cannot be fetched on subpages.
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [
+    hasExternalCommissionProp,
+    props?.commissionStatusLoaded,
+    props?.commissionOpen,
+  ]);
+
+  const commissionOpen = hasExternalCommissionProp
+    ? props?.commissionOpen
+    : subpageStatus.open;
+  const commissionStatusLoaded = hasExternalCommissionProp
+    ? props?.commissionStatusLoaded
+    : subpageStatus.loaded;
 
   const pathname = usePathname();
   const router = useRouter();
   const isHome = pathname === "/";
   const { lang, swapPhase } = useLang();
   const { isReducedMotion } = useDeviceTier();
-  const { isEnabled: smoothScrollEnabled, scrollToSection: smoothScrollToSection, stop, start } =
-    useSmoothScroll();
+  const {
+    isEnabled: smoothScrollEnabled,
+    scrollToSection: smoothScrollToSection,
+    lockScroll,
+    unlockScroll,
+  } = useSmoothScroll();
 
   const swapSuffix = swapPhase === "idle" ? "" : ` ${swapPhase}`;
   const [scrolled, setScrolled] = useState(false);
@@ -58,7 +135,27 @@ export default function Navbar(props?: NavbarProps) {
   const [activeHomeSection, setActiveHomeSection] = useState<string | null>(null);
   const [navStage, setNavStage] = useState<"ready" | "waiting" | "enter">("ready");
 
+  const drawerRef = useRef<HTMLDivElement>(null);
+  const hamburgerBtnRef = useRef<HTMLButtonElement>(null);
+  const lastFocusedRef = useRef<HTMLElement | null>(null);
+  const shouldRestoreFocusRef = useRef(false);
+
+  const openMobileDrawer = useCallback(() => {
+    if (typeof document !== "undefined") {
+      lastFocusedRef.current =
+        (document.activeElement as HTMLElement | null) ?? hamburgerBtnRef.current;
+    }
+    shouldRestoreFocusRef.current = true;
+    setMobileOpen(true);
+  }, []);
+
+  const closeMobileDrawer = useCallback((restoreFocus = false) => {
+    shouldRestoreFocusRef.current = restoreFocus;
+    setMobileOpen(false);
+  }, []);
+
   useEffect(() => {
+    shouldRestoreFocusRef.current = false;
     setMobileOpen(false);
   }, [pathname]);
 
@@ -74,7 +171,7 @@ export default function Navbar(props?: NavbarProps) {
       window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ?? false;
     let seen = false;
     try {
-      seen = window.sessionStorage.getItem("fluffnii-intro-seen") === "1";
+      seen = window.sessionStorage.getItem(INTRO_SEEN_KEY) === "1";
     } catch {
       seen = false;
     }
@@ -159,21 +256,77 @@ export default function Navbar(props?: NavbarProps) {
   }, [isHome]);
 
   useEffect(() => {
-    if (!mobileOpen) return;
+    if (typeof window === "undefined") return;
+
+    if (!mobileOpen) {
+      if (shouldRestoreFocusRef.current) {
+        shouldRestoreFocusRef.current = false;
+        const target = lastFocusedRef.current ?? hamburgerBtnRef.current;
+        const restoreRaf = window.requestAnimationFrame(() => {
+          target?.focus({ preventScroll: true });
+        });
+        return () => window.cancelAnimationFrame(restoreRaf);
+      }
+      return;
+    }
+
     const html = document.documentElement;
     const prevOverflow = html.style.overflow;
     html.style.overflow = "hidden";
-    stop();
+    lockScroll("mobile-nav");
+
+    const focusRaf = window.requestAnimationFrame(() => {
+      const focusables = getFocusableElements(drawerRef.current);
+      focusables[0]?.focus({ preventScroll: true });
+    });
+
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setMobileOpen(false);
+      if (e.key === "Escape") {
+        e.preventDefault();
+        closeMobileDrawer(true);
+        return;
+      }
+
+      if (e.key === "Tab") {
+        const focusables = getFocusableElements(drawerRef.current);
+        if (focusables.length === 0) {
+          e.preventDefault();
+          return;
+        }
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        const active = document.activeElement;
+
+        if (e.shiftKey) {
+          if (!drawerRef.current?.contains(active) || active === first) {
+            e.preventDefault();
+            last.focus();
+          }
+        } else if (!drawerRef.current?.contains(active) || active === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
     };
+
+    const desktopMq = window.matchMedia?.("(min-width: 1024px)");
+    const onDesktopMatch = (e: MediaQueryListEvent) => {
+      if (e.matches) {
+        closeMobileDrawer(false);
+      }
+    };
+
     window.addEventListener("keydown", onKeyDown);
+    desktopMq?.addEventListener?.("change", onDesktopMatch);
+
     return () => {
+      window.cancelAnimationFrame(focusRaf);
       html.style.overflow = prevOverflow;
-      start();
+      unlockScroll("mobile-nav");
       window.removeEventListener("keydown", onKeyDown);
+      desktopMq?.removeEventListener?.("change", onDesktopMatch);
     };
-  }, [mobileOpen, stop, start]);
+  }, [mobileOpen, lockScroll, unlockScroll, closeMobileDrawer]);
 
   const handleSectionNavigation = useCallback(
     (sectionId: string) => {
@@ -210,11 +363,12 @@ export default function Navbar(props?: NavbarProps) {
       <AnimatePresence>
         {mobileOpen && (
           <motion.div
+            aria-hidden="true"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: isReducedMotion ? 0.01 : 0.25 }}
-            onClick={() => setMobileOpen(false)}
+            onClick={() => closeMobileDrawer(true)}
             className="fixed inset-0 z-40 backdrop-blur-[2px] lg:hidden bg-ink/25 dark:bg-black/60"
           />
         )}
@@ -229,20 +383,15 @@ export default function Navbar(props?: NavbarProps) {
         }
         transition={{
           duration: navStage === "enter" && !isReducedMotion ? 0.65 : 0,
-          ease: [0.22, 1, 0.36, 1],
+          ease: EASE,
         }}
         className="fixed top-3.5 sm:top-4 lg:top-6 left-0 right-0 z-50 flex justify-center px-4 sm:px-5 lg:px-6 pointer-events-none"
       >
         <nav
           aria-label={lang === "vi" ? "Điều hướng chính" : "Main navigation"}
           className={cn(
-            "w-full overflow-visible pointer-events-auto border transition-[max-width,background-color,border-color,box-shadow,border-radius] duration-500 ease-studio",
-            mobileOpen
-              ? "bg-cream/95 border-ink/15 rounded-card-lg lg:rounded-sheet shadow-[0_20px_50px_rgba(17,22,34,0.16)] dark:bg-night-surface/95 dark:border-cream/15 dark:shadow-[0_20px_50px_rgba(0,0,0,0.48)]"
-              : scrolled
-              ? "bg-cream/85 lg:bg-cream/80 border-ink/15 rounded-[40px] shadow-[0_12px_32px_rgba(17,22,34,0.10)] lg:shadow-card dark:bg-night-surface/90 dark:lg:bg-night/85 dark:border-cream/15 dark:shadow-[0_12px_32px_rgba(0,0,0,0.35)]"
-              : "bg-transparent border-transparent rounded-[40px] shadow-none",
-            (scrolled || mobileOpen) && "backdrop-blur-xl",
+            "w-full overflow-visible pointer-events-auto sticker-surface-card border-2 border-[var(--sticker-edge)] shadow-[4px_4px_0_var(--sticker-shadow)] transition-[max-width,background-color,border-color,box-shadow,border-radius] duration-500 ease-studio",
+            mobileOpen ? "rounded-[28px] lg:rounded-full" : "rounded-full",
             scrolled ? "lg:max-w-[1140px]" : "lg:max-w-[1328px]"
           )}
         >
@@ -251,7 +400,7 @@ export default function Navbar(props?: NavbarProps) {
               <Link
                 href="/"
                 onClick={(e) => {
-                  setMobileOpen(false);
+                  closeMobileDrawer(false);
                   if (!isModifiedClick(e)) {
                     e.preventDefault();
                     handleSectionNavigation("top");
@@ -283,15 +432,18 @@ export default function Navbar(props?: NavbarProps) {
                   className={cn(
                     "hidden xl:inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono text-[10px] uppercase tracking-eyebrow transition-colors",
                     commissionOpen
-                      ? "theme-butter-card bg-butter/85 border-ink/15 text-ink hover:bg-butter"
-                      : "bg-surface-alt/80 border-fg/15 text-fg/80 hover:bg-surface-alt",
+                      ? "bg-[var(--sticker-butter)] border-[var(--sticker-edge)] text-[var(--sticker-ink)] hover:bg-[var(--sticker-paper-3)]"
+                      : "bg-[var(--sticker-paper-2)] border-[var(--sticker-edge)] text-[var(--sticker-ink-2)] hover:bg-[var(--sticker-paper-3)]",
                     FOCUS_RING
                   )}
                 >
                   <span
+                    aria-hidden="true"
                     className={cn(
                       "w-1.5 h-1.5 rounded-full shrink-0",
-                      commissionOpen ? "bg-green-600" : "bg-slate-500"
+                      commissionOpen
+                        ? "bg-green-600 dark:bg-green-400"
+                        : "bg-[var(--sticker-muted)]"
                     )}
                   />
                   <span>{slotBadgeText}</span>
@@ -306,7 +458,9 @@ export default function Navbar(props?: NavbarProps) {
                   item.href.startsWith("/") &&
                   pathname === item.href;
                 const isHomeSectionActive =
-                  isHome && Boolean(item.sectionId) && activeHomeSection === item.sectionId;
+                  isHome &&
+                  Boolean(item.sectionId) &&
+                  activeHomeSection === item.sectionId;
                 const isActive = isRouteActive || isHomeSectionActive;
                 const text = item.label[lang];
                 const targetHref = item.sectionId ? `/#${item.sectionId}` : item.href;
@@ -331,7 +485,7 @@ export default function Navbar(props?: NavbarProps) {
                       }
                     }}
                     className={cn(
-                      "relative group inline-flex items-center font-sans text-[15px] font-semibold tracking-[-0.01em] py-1.5 px-1 rounded-md whitespace-nowrap text-ink dark:text-cream",
+                      "relative group inline-flex items-center font-sans text-[15px] font-semibold tracking-[-0.01em] py-1.5 px-1 rounded-md whitespace-nowrap text-[var(--sticker-ink)]",
                       FOCUS_RING
                     )}
                   >
@@ -346,7 +500,7 @@ export default function Navbar(props?: NavbarProps) {
                           </span>
                           <span
                             aria-hidden="true"
-                            className="block absolute left-0 top-full w-full transition-transform duration-[420ms] ease-studio translate-y-0 group-hover:-translate-y-full text-ink/70 dark:text-butter"
+                            className="block absolute left-0 top-full w-full transition-transform duration-[420ms] ease-studio translate-y-0 group-hover:-translate-y-full text-[var(--sticker-accent)]"
                           >
                             {text}
                           </span>
@@ -356,7 +510,7 @@ export default function Navbar(props?: NavbarProps) {
                     {isActive && (
                       <span
                         aria-hidden="true"
-                        className="block absolute left-1 right-1 bottom-0.5 h-[1.5px] rounded-full bg-espresso dark:bg-butter"
+                        className="block absolute left-1 right-1 bottom-0.5 h-[2px] rounded-full bg-[var(--sticker-accent)]"
                       />
                     )}
                   </Link>
@@ -375,7 +529,7 @@ export default function Navbar(props?: NavbarProps) {
                 className={`hidden lg:block u267-cta${swapSuffix}`}
                 style={{ ["--u267-d" as string]: `${NAV_LINKS.length * 18}ms` }}
               >
-                <MagneticButton strength={0.14} innerStrength={0.06} cursorLabel={contactLabel}>
+                <MagneticButton strength={0.14} innerStrength={0.06}>
                   <Bouton
                     title={contactLabel}
                     href="/#contact"
@@ -391,12 +545,20 @@ export default function Navbar(props?: NavbarProps) {
               </div>
 
               <button
+                ref={hamburgerBtnRef}
                 type="button"
                 aria-label={toggleMenuLabel}
                 aria-expanded={mobileOpen}
-                onClick={() => setMobileOpen((prev) => !prev)}
+                aria-controls={MOBILE_DRAWER_ID}
+                onClick={() => {
+                  if (mobileOpen) {
+                    closeMobileDrawer(true);
+                  } else {
+                    openMobileDrawer();
+                  }
+                }}
                 className={cn(
-                  "lg:hidden flex items-center justify-center w-[42px] h-[42px] sm:w-11 sm:h-11 rounded-full active:scale-95 transition-all shrink-0 cursor-pointer bg-ink text-cream dark:bg-cream dark:text-ink",
+                  "lg:hidden flex items-center justify-center w-[42px] h-[42px] sm:w-11 sm:h-11 rounded-full border-2 border-[var(--sticker-edge)] shadow-[2px_2px_0_var(--sticker-shadow)] active:scale-95 transition-transform shrink-0 cursor-pointer bg-[var(--sticker-accent)] text-[var(--sticker-accent-ink)]",
                   FOCUS_RING
                 )}
               >
@@ -412,14 +574,19 @@ export default function Navbar(props?: NavbarProps) {
           <AnimatePresence>
             {mobileOpen && (
               <motion.div
+                ref={drawerRef}
+                id={MOBILE_DRAWER_ID}
+                role="dialog"
+                aria-modal="true"
+                aria-label={lang === "vi" ? "Menu điều hướng" : "Navigation menu"}
                 initial={{ height: 0, opacity: 0 }}
                 animate={{ height: "auto", opacity: 1 }}
                 exit={{ height: 0, opacity: 0 }}
                 transition={{
                   duration: isReducedMotion ? 0.05 : 0.35,
-                  ease: [0.22, 1, 0.36, 1],
+                  ease: EASE,
                 }}
-                className="lg:hidden overflow-x-hidden overflow-y-auto px-5 sm:px-6 pb-6 pt-2 flex flex-col gap-3.5 max-h-[calc(100dvh-100px)]"
+                className="lg:hidden overflow-x-hidden overflow-y-auto px-5 sm:px-6 pb-6 pt-2 flex flex-col gap-2.5 max-h-[calc(100dvh-100px)]"
               >
                 {NAV_LINKS.map((item, index) => {
                   const isActive =
@@ -433,7 +600,7 @@ export default function Navbar(props?: NavbarProps) {
                       href={targetHref}
                       aria-current={isActive ? "page" : undefined}
                       onClick={(e) => {
-                        setMobileOpen(false);
+                        closeMobileDrawer(false);
                         if (item.sectionId && !isModifiedClick(e)) {
                           e.preventDefault();
                           handleSectionNavigation(item.sectionId);
@@ -448,11 +615,11 @@ export default function Navbar(props?: NavbarProps) {
                         }
                       }}
                       className={cn(
-                        "font-display font-normal text-[24px] sm:text-[30px] leading-[1.16] vi:leading-[1.26] tracking-[-0.01em] vi:tracking-normal rounded-md transition-opacity hover:opacity-70 py-[0.04em]",
+                        "font-display font-normal text-[24px] sm:text-[30px] leading-[1.16] vi:leading-[1.26] tracking-[-0.01em] vi:tracking-normal rounded-md transition-opacity hover:opacity-70 min-h-[44px] flex items-center py-1",
                         FOCUS_RING,
                         isActive
-                          ? "text-espresso dark:text-butter"
-                          : "text-ink dark:text-cream"
+                          ? "text-[var(--sticker-accent)]"
+                          : "text-[var(--sticker-ink)]"
                       )}
                     >
                       <span
@@ -462,7 +629,7 @@ export default function Navbar(props?: NavbarProps) {
                         <span
                           className={
                             isActive
-                              ? "underline underline-offset-4 decoration-ink/40 dark:decoration-butter/60 pb-1"
+                              ? "underline underline-offset-4 decoration-[var(--sticker-accent)]/60 pb-1"
                               : undefined
                           }
                         >
@@ -485,7 +652,7 @@ export default function Navbar(props?: NavbarProps) {
                       variant="primary"
                       fullWidth
                       onClick={(e) => {
-                        setMobileOpen(false);
+                        closeMobileDrawer(false);
                         if (!isModifiedClick(e)) {
                           e.preventDefault();
                           handleSectionNavigation("contact");
@@ -493,12 +660,12 @@ export default function Navbar(props?: NavbarProps) {
                       }}
                     />
                   </div>
-                  <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1">
+                  <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
                     <Link
                       href="/terms"
-                      onClick={() => setMobileOpen(false)}
+                      onClick={() => closeMobileDrawer(false)}
                       className={cn(
-                        "font-mono text-[11px] uppercase tracking-eyebrow px-2 py-2 min-h-9 inline-flex items-center rounded-md text-ink/75 hover:text-ink dark:text-cream/75 dark:hover:text-butter",
+                        "font-mono text-[11px] uppercase tracking-eyebrow px-3 py-2 min-h-[44px] inline-flex items-center rounded-md text-[var(--sticker-ink-2)] hover:text-[var(--sticker-ink)]",
                         FOCUS_RING
                       )}
                     >
@@ -515,9 +682,9 @@ export default function Navbar(props?: NavbarProps) {
                     </Link>
                     <Link
                       href="/mentions-legales"
-                      onClick={() => setMobileOpen(false)}
+                      onClick={() => closeMobileDrawer(false)}
                       className={cn(
-                        "font-mono text-[11px] uppercase tracking-eyebrow px-2 py-2 min-h-9 inline-flex items-center rounded-md text-ink/75 hover:text-ink dark:text-cream/75 dark:hover:text-butter",
+                        "font-mono text-[11px] uppercase tracking-eyebrow px-3 py-2 min-h-[44px] inline-flex items-center rounded-md text-[var(--sticker-ink-2)] hover:text-[var(--sticker-ink)]",
                         FOCUS_RING
                       )}
                     >

@@ -44,7 +44,7 @@ export default function FAQAccordion({ items }: { items?: FAQItem[] }) {
   };
 
   return (
-    <div className="w-full flex flex-col border-t studio-hairline">
+    <div className="w-full flex flex-col gap-4">
       {activeItems.map((item, idx) => {
         const isOpen = openIndex === idx;
         const buttonId = `${baseId}-btn-${idx}`;
@@ -52,7 +52,10 @@ export default function FAQAccordion({ items }: { items?: FAQItem[] }) {
         const numTag = `(${String(idx + 1).padStart(2, "0")})`;
 
         return (
-          <div key={idx} className="border-b studio-hairline">
+          <div
+            key={idx}
+            className="rounded-card sticker-surface-card sticker-plate px-5 sm:px-6"
+          >
             <h3 className="m-0">
               <button
                 id={buttonId}
@@ -60,13 +63,13 @@ export default function FAQAccordion({ items }: { items?: FAQItem[] }) {
                 aria-expanded={isOpen}
                 aria-controls={panelId}
                 onClick={() => handleToggle(idx)}
-                className="group w-full py-6 md:py-[26px] flex items-center justify-between gap-4 sm:gap-6 text-left cursor-pointer rounded-md focus-ring"
+                className="group w-full py-5 md:py-6 flex items-center justify-between gap-4 sm:gap-6 text-left cursor-pointer rounded-md focus-ring"
               >
                 <span className="flex items-baseline gap-3 sm:gap-4 min-w-0">
-                  <span className="font-mono text-xs tracking-eyebrow text-fg/70 shrink-0">
+                  <span className="font-mono text-xs tracking-eyebrow text-[var(--sticker-muted)] shrink-0">
                     {numTag}
                   </span>
-                  <span className="font-sans text-[19px] md:text-[22px] font-semibold tracking-[-0.01em] leading-[1.38] text-fg group-hover:text-accent transition-colors">
+                  <span className="font-sans text-[19px] md:text-[22px] font-semibold tracking-[-0.01em] leading-[1.38] text-[var(--sticker-ink)] group-hover:text-[var(--sticker-accent)] transition-colors">
                     {item.question}
                   </span>
                 </span>
@@ -78,13 +81,13 @@ export default function FAQAccordion({ items }: { items?: FAQItem[] }) {
                     ease: EASE,
                   }}
                   className={cn(
-                    "w-11 h-11 rounded-full border-[1.5px] flex items-center justify-center shrink-0 transition-colors duration-300",
+                    "w-11 h-11 rounded-full border-2 border-[var(--sticker-edge)] flex items-center justify-center shrink-0 transition-colors duration-300",
                     isOpen
-                      ? "bg-ink border-ink text-cream dark:bg-butter dark:border-butter dark:text-ink"
-                      : "bg-transparent border-ink text-ink group-hover:bg-taupe/70 dark:border-cream dark:text-cream dark:group-hover:bg-night-elevated"
+                      ? "bg-[var(--sticker-accent)] text-[var(--sticker-accent-ink)]"
+                      : "bg-[var(--sticker-butter)] text-[var(--sticker-ink)] group-hover:bg-[var(--sticker-sky)]"
                   )}
                 >
-                  <Plus className="w-5 h-5" strokeWidth={1.75} />
+                  <Plus className="w-5 h-5" strokeWidth={2} />
                 </motion.span>
               </button>
             </h3>
@@ -107,7 +110,7 @@ export default function FAQAccordion({ items }: { items?: FAQItem[] }) {
                   }}
                   className="overflow-hidden"
                 >
-                  <p className="pb-[26px] pl-0 sm:pl-9 pr-0 md:pr-20 font-sans text-base md:text-[17px] leading-[1.62] tracking-normal text-fg/75">
+                  <p className="pb-6 pl-0 sm:pl-9 pr-0 md:pr-14 font-sans text-base md:text-[17px] leading-[1.62] tracking-normal text-[var(--sticker-ink-2)]">
                     {item.answer}
                   </p>
                 </motion.div>

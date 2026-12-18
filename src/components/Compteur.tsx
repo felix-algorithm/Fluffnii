@@ -2,6 +2,8 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { useInView, animate } from "framer-motion";
+import { useDeviceTier } from "@/lib/deviceTier";
+import { EASE } from "@/lib/motionTokens";
 
 interface CompteurProps {
   valeur?: number;
@@ -22,17 +24,29 @@ export default function Compteur({
 }: CompteurProps) {
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { once: true, margin: "-15% 0px" });
-  const [affiche, setAffiche] = useState(0);
+  const { isReducedMotion } = useDeviceTier();
+  const [affiche, setAffiche] = useState(valeur);
+  const animatedRef = useRef(false);
 
   useEffect(() => {
-    if (!inView) return;
+    animatedRef.current = false;
+    setAffiche(valeur);
+  }, [valeur]);
+
+  useEffect(() => {
+    if (isReducedMotion) {
+      setAffiche(valeur);
+      return;
+    }
+    if (!inView || animatedRef.current) return;
+    animatedRef.current = true;
     const ctrl = animate(0, valeur, {
       duration: duree,
-      ease: [0.16, 1, 0.3, 1],
+      ease: EASE,
       onUpdate: (v) => setAffiche(Math.round(v)),
     });
     return () => ctrl.stop();
-  }, [inView, valeur, duree]);
+  }, [inView, valeur, duree, isReducedMotion]);
 
   return (
     <div

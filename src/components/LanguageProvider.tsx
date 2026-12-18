@@ -10,7 +10,8 @@ import React, {
 } from "react";
 import { usePathname } from "next/navigation";
 import { MotionConfig } from "framer-motion";
-import { ThemeProvider } from "./CircularRevealToggle";
+import { ThemeProvider } from "./ThemeProvider";
+import { ROUTE_TITLES } from "@/lib/siteConfig";
 
 export type Lang = "en" | "vi";
 export type SwapPhase = "idle" | "is-go" | "is-in";
@@ -19,33 +20,31 @@ interface LanguageContextValue {
   lang: Lang;
   swapPhase: SwapPhase;
   setLang: (next: Lang) => void;
-  toggleLang: () => void;
 }
 
-const ROUTE_TITLES: Record<string, Record<Lang, string>> = {
-  "/": {
-    en: "FluffNii - Custom Fursuit Maker",
-    vi: "FluffNii - Xưởng làm Fursuit thủ công",
-  },
-  "/accessories": {
-    en: "Accessories — FluffNii Studio",
-    vi: "Phụ kiện — FluffNii Studio",
-  },
-  "/terms": {
-    en: "Commission Terms & Policy — FluffNii Studio",
-    vi: "Điều khoản & Chính sách — FluffNii Studio",
-  },
-  "/mentions-legales": {
-    en: "Studio Notice & Privacy — FluffNii Studio",
-    vi: "Thông tin Xưởng & Quyền riêng tư — FluffNii Studio",
-  },
-};
+const LANG_STORAGE_KEY = "fluffnii-lang";
+
+function readStoredLang(): Lang | null {
+  try {
+    const saved = window.localStorage.getItem(LANG_STORAGE_KEY);
+    return saved === "vi" || saved === "en" ? saved : null;
+  } catch {
+    return null;
+  }
+}
+
+function persistLang(next: Lang): void {
+  try {
+    window.localStorage.setItem(LANG_STORAGE_KEY, next);
+  } catch {
+    // Ignore storage write failures in restricted environments.
+  }
+}
 
 const LanguageContext = createContext<LanguageContextValue>({
   lang: "en",
   swapPhase: "idle",
   setLang: () => {},
-  toggleLang: () => {},
 });
 
 export function LanguageProvider({ children }: { children: React.ReactNode }) {
@@ -68,6 +67,17 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     mountedRef.current = true;
+    if (typeof window !== "undefined") {
+      const stored = readStoredLang();
+      const initial: Lang =
+        stored ??
+        (document.documentElement.dataset.lang === "vi" ? "vi" : "en");
+      if (initial !== langRef.current) {
+        langRef.current = initial;
+        targetLangRef.current = initial;
+        setLangState(initial);
+      }
+    }
     return () => {
       mountedRef.current = false;
       clearTimers();
@@ -98,6 +108,7 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
 
       clearTimers();
       targetLangRef.current = next;
+      persistLang(next);
 
       if (typeof window === "undefined" || typeof document === "undefined") {
         langRef.current = next;
@@ -153,13 +164,8 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
     [clearTimers]
   );
 
-  const toggleLang = useCallback(() => {
-    const next: Lang = targetLangRef.current === "en" ? "vi" : "en";
-    setLang(next);
-  }, [setLang]);
-
   return (
-    <LanguageContext.Provider value={{ lang, swapPhase, setLang, toggleLang }}>
+    <LanguageContext.Provider value={{ lang, swapPhase, setLang }}>
       <ThemeProvider>
         <MotionConfig reducedMotion="user">{children}</MotionConfig>
       </ThemeProvider>

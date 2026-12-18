@@ -70,7 +70,7 @@ export default function PageTransitionShell({
         >
           <div
             ref={progressBarRef}
-            className="w-full h-full origin-left bg-espresso dark:bg-butter"
+            className="w-full h-full origin-left bg-[var(--sticker-accent)]"
             style={{ transform: "scaleX(0)" }}
           />
         </div>

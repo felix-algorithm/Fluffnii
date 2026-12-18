@@ -67,6 +67,7 @@ import {
   type SakugaSocialKind,
 } from "@/lib/sakuga";
 import { cn } from "@/lib/cn";
+import { EASE, VIEWPORT, EYEBROW_CLASS } from "@/lib/motionTokens";
 import {
   ACCESSORIES_COPY,
   formatVnd,
@@ -74,9 +75,6 @@ import {
   type AccessoryStatus,
   type AccessoriesLocaleCopy,
 } from "@/lib/accessoriesCopy";
-
-const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
-const INTRO_SEEN_KEY = "fluffnii-intro-seen";
 
 interface DirectContactItem {
   kind: SakugaSocialKind;
@@ -161,22 +159,22 @@ const SHOP_UI_COPY: Record<
 };
 
 const ESTIMATOR_STEP_BTN_CLASS =
-  "w-9 h-9 rounded-full border flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 border-ink/20 text-ink hover:bg-ink hover:text-cream focus-visible:ring-ink dark:border-cream/20 dark:text-cream dark:hover:bg-butter dark:hover:text-ink dark:hover:border-butter dark:focus-visible:ring-butter";
+  "w-10 h-10 rounded-full border-2 flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 border-[var(--sticker-edge)] text-[var(--sticker-ink)] hover:bg-[var(--sticker-ink)] hover:text-[var(--sticker-paper-3)] focus-visible:ring-[var(--sticker-focus)] dark:hover:bg-butter dark:hover:text-ink dark:hover:border-butter dark:focus-visible:ring-butter";
 
 const NOTE_BADGE_CLASS =
-  "px-2.5 py-0.5 rounded-full font-mono text-[10px] uppercase tracking-wider bg-taupe/75 text-ink/80 dark:bg-night-elevated dark:text-cream/85";
+  "px-2.5 py-0.5 rounded-full font-mono text-[10px] uppercase tracking-wider bg-[var(--sticker-paper-2)] text-[var(--sticker-ink-2)] border border-[var(--sticker-rule)]";
 
 const SPEC_ITEM_CLASS =
-  "flex items-start gap-2 rounded-lg px-1.5 -mx-1.5 py-0.5 font-sans text-[13px] leading-[1.48] text-fg/85 transition-colors hover:bg-taupe/60 dark:hover:bg-night-elevated/80";
+  "flex items-start gap-2 rounded-lg px-1.5 -mx-1.5 py-0.5 font-sans text-[13px] leading-[1.48] text-[var(--sticker-ink-2)] transition-colors hover:bg-[var(--sticker-paper-2)]";
 
 function getStatusBadgeClass(status: AccessoryStatus): string {
   if (status === "coming-soon") {
-    return "bg-ink text-butter font-bold border-ink dark:border-butter/45";
+    return "bg-ink text-butter font-bold border-[var(--sticker-edge)] dark:border-butter/45";
   }
   if (status === "custom") {
-    return "theme-butter-card bg-butter/95 text-ink border-ink/20 font-medium";
+    return "theme-butter-card bg-butter/95 text-ink border-ink/25 font-medium";
   }
-  return "bg-cream/95 text-ink border-ink/15 dark:bg-night-surface/95 dark:text-cream dark:border-cream/20 font-medium";
+  return "bg-[var(--sticker-paper-3)] text-[var(--sticker-ink)] border-[var(--sticker-edge)] font-medium";
 }
 
 async function writeToClipboard(text: string): Promise<boolean> {
@@ -242,7 +240,7 @@ function ClipboardFallbackBox({
           aria-label={closeAria}
           onClick={onClose}
           className={cn(
-            "w-9 h-9 rounded-full flex items-center justify-center shrink-0 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2",
+            "w-10 h-10 rounded-full flex items-center justify-center shrink-0 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2",
             alwaysDark
               ? "text-cream/80 hover:bg-cream/15 hover:text-cream focus-visible:ring-butter"
               : "text-ink/70 hover:bg-taupe hover:text-ink focus-visible:ring-ink dark:text-cream/80 dark:hover:bg-cream/15 dark:hover:text-cream dark:focus-visible:ring-butter"
@@ -307,7 +305,7 @@ const AccessoryCard = React.memo(function AccessoryCard({
       initial={isLowPerf ? false : { opacity: 0.001, y: 24 }}
       animate={isLowPerf ? { opacity: 1, y: 0 } : undefined}
       whileInView={isLowPerf ? undefined : { opacity: 1, y: 0 }}
-      viewport={isLowPerf ? undefined : { once: true, amount: 0.14 }}
+      viewport={isLowPerf ? undefined : VIEWPORT}
       transition={
         isLowPerf
           ? { duration: 0 }
@@ -318,10 +316,8 @@ const AccessoryCard = React.memo(function AccessoryCard({
             }
       }
       className={cn(
-        "group relative h-full flex flex-col justify-between rounded-[22px] overflow-visible transition-[box-shadow,border-color,background-color] duration-200 bg-white/95 dark:bg-night-surface/95",
-        selected
-          ? "border-2 border-ink shadow-[6px_6px_0_#111622] dark:border-butter dark:shadow-[6px_6px_0_#fff0a6]"
-          : "border-[1.5px] border-ink/85 shadow-[4px_4px_0_#111622] hover:border-ink hover:shadow-[6px_6px_0_#111622] dark:border-cream/55 dark:shadow-[4px_4px_0_rgba(255,240,166,0.78)] dark:hover:border-butter dark:hover:shadow-[6px_6px_0_#fff0a6]"
+        "group relative h-full flex flex-col justify-between rounded-[22px] overflow-visible transition-[box-shadow,border-color,background-color] duration-200 sticker-surface-card sticker-diecut",
+        selected && "ring-2 ring-[var(--sticker-accent)]"
       )}
     >
       <div
@@ -350,7 +346,7 @@ const AccessoryCard = React.memo(function AccessoryCard({
           }}
           aria-label={copy.previewAria(item.name)}
           data-cursor-kind="inspect"
-          className="relative w-full h-full block text-left cursor-zoom-in focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ink dark:focus-visible:ring-butter"
+          className="relative w-full h-full block text-left cursor-zoom-in focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--sticker-focus)]"
         >
           <img
             src={item.image}
@@ -368,6 +364,17 @@ const AccessoryCard = React.memo(function AccessoryCard({
                 "transition-transform duration-700 ease-studio group-hover:scale-[1.05]"
             )}
           />
+          <span
+            aria-hidden="true"
+            onPointerEnter={(e) => {
+              e.stopPropagation();
+              if (!isSakugaHoverPointer(e)) return;
+              fireSakugaZoomHover(e.currentTarget);
+            }}
+            className="absolute bottom-3 right-3 z-20 w-10 h-10 rounded-full border-2 border-[var(--sticker-edge)] flex items-center justify-center opacity-90 lg:opacity-0 lg:translate-y-1.5 lg:group-hover:opacity-100 lg:group-hover:translate-y-0 transition-[opacity,transform,background-color,color,border-color] duration-300 bg-[var(--sticker-paper-3)] text-[var(--sticker-ink)] shadow-[2px_2px_0_var(--sticker-shadow)] group-hover:bg-[var(--sticker-ink)] group-hover:text-[var(--sticker-paper-3)] dark:group-hover:bg-butter dark:group-hover:text-ink"
+          >
+            <ZoomIn className="w-4 h-4" />
+          </span>
         </button>
 
         <span
@@ -386,40 +393,21 @@ const AccessoryCard = React.memo(function AccessoryCard({
         </span>
 
         {selected && (
-          <span className="pointer-events-none theme-butter-card absolute top-3 right-3 z-20 px-2.5 py-1 rounded-full bg-butter border border-ink/25 font-mono text-[10px] font-bold uppercase tracking-eyebrow text-ink">
+          <span className="pointer-events-none absolute top-3 right-3 z-20 px-2.5 py-1 rounded-full sticker-pill bg-[var(--sticker-butter)] font-mono text-[10px] font-bold uppercase tracking-eyebrow text-[var(--sticker-ink)]">
             {copy.inListLabel(qty)}
           </span>
         )}
-
-        <div className="absolute bottom-3 left-3 right-3 z-20 flex items-center justify-end gap-2 pointer-events-none">
-          <button
-            type="button"
-            aria-label={copy.previewAria(item.name)}
-            onPointerEnter={(e) => {
-              e.stopPropagation();
-              if (!isSakugaHoverPointer(e)) return;
-              fireSakugaZoomHover(e.currentTarget);
-            }}
-            onClick={(e) => {
-              fireSakugaImageClick(e.currentTarget);
-              onPreview(item.id);
-            }}
-            className="pointer-events-auto w-9 h-9 rounded-full border flex items-center justify-center opacity-90 lg:opacity-0 lg:translate-y-1.5 lg:group-hover:opacity-100 lg:group-hover:translate-y-0 transition-[opacity,background-color,color,border-color] duration-300 bg-cream/90 border-ink/15 text-ink hover:bg-ink hover:text-cream dark:bg-night-surface/90 dark:border-cream/20 dark:text-cream dark:hover:bg-butter dark:hover:text-ink cursor-pointer"
-          >
-            <ZoomIn className="w-4 h-4" />
-          </button>
-        </div>
       </div>
 
       <div className="relative z-20 p-5 md:p-6 flex flex-col justify-between gap-4 flex-1">
         <div className="flex flex-col gap-3">
           <div className="flex flex-col gap-1">
-            <span className="font-mono text-[11px] uppercase tracking-eyebrow text-fg/70">
+            <span className="font-mono text-[11px] uppercase tracking-eyebrow text-[var(--sticker-muted)]">
               {item.subtitle}
             </span>
             <h3
               className={cn(
-                "font-display font-normal text-fg py-[0.04em]",
+                "font-display font-normal text-[var(--sticker-ink)] py-[0.04em]",
                 isVi
                   ? "text-[19px] xl:text-[20px] leading-[1.26] tracking-normal"
                   : "text-[20px] xl:text-[22px] leading-[1.14] tracking-[-0.01em]"
@@ -435,20 +423,20 @@ const AccessoryCard = React.memo(function AccessoryCard({
                 if (!isSakugaHoverPointer(e)) return;
                 fireSakugaShardHover(e.currentTarget);
               }}
-              className="inline-block rounded-md px-1 -mx-1 font-mono text-sm font-bold text-fg transition-colors hover:bg-butter/70 dark:hover:bg-butter/20 dark:hover:text-butter"
+              className="inline-block rounded-md px-1 -mx-1 font-mono text-sm font-bold text-[var(--sticker-ink)] transition-colors hover:bg-butter/70 dark:hover:bg-butter/20 dark:hover:text-butter"
             >
               {item.priceLabel}
             </span>
             <span className={NOTE_BADGE_CLASS}>{item.note}</span>
           </div>
 
-          <p className="font-sans text-sm leading-[1.56] text-fg/80">
+          <p className="font-sans text-sm leading-[1.56] text-[var(--sticker-ink-2)]">
             {item.description}
           </p>
 
           {item.specs.length > 0 && (
-            <div className="pt-3 border-t border-dashed border-fg/15 flex flex-col gap-2">
-              <span className="font-mono text-[10px] uppercase tracking-eyebrow text-fg/60">
+            <div className="pt-3 border-t-2 border-dashed border-[var(--sticker-rule)] flex flex-col gap-2">
+              <span className="font-mono text-[10px] uppercase tracking-eyebrow text-[var(--sticker-muted)]">
                 {ui.stepSpecsLabel}
               </span>
               <ul className="flex flex-col gap-1.5">
@@ -527,7 +515,7 @@ const AccessoryCard = React.memo(function AccessoryCard({
               fireSakugaAdd(e.currentTarget);
               onQtyChange(item.id, 1);
             }}
-            className="w-full min-h-11 rounded-full border px-4 py-2.5 font-sans text-sm font-medium transition-colors inline-flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 border-ink/20 bg-cream hover:bg-ink hover:text-cream hover:border-ink text-ink focus-visible:ring-ink focus-visible:ring-offset-cream dark:border-cream/20 dark:bg-night-elevated dark:hover:bg-butter dark:hover:text-ink dark:hover:border-butter dark:text-cream dark:focus-visible:ring-butter dark:focus-visible:ring-offset-night-surface"
+            className="w-full min-h-11 rounded-full border-2 border-[var(--sticker-edge)] bg-[var(--sticker-paper)] hover:bg-[var(--sticker-accent)] text-[var(--sticker-ink)] hover:text-[var(--sticker-accent-ink)] px-4 py-2.5 font-sans text-sm font-semibold shadow-[3px_3px_0_var(--sticker-shadow)] transition-colors inline-flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[var(--sticker-focus)] focus-visible:ring-offset-[var(--sticker-paper-3)]"
           >
             <Plus className="w-4 h-4" />
             {addCtaLabel}
@@ -541,7 +529,7 @@ const AccessoryCard = React.memo(function AccessoryCard({
 export default function AccessoriesShop() {
   const router = useRouter();
   const { lang } = useLang();
-  const { scrollTo } = useSmoothScroll();
+  const { scrollTo, lockScroll, unlockScroll } = useSmoothScroll();
   const { tier, isTouch, isReducedMotion } = useDeviceTier();
   const isLowPerf = tier === "low" || tier === "reduced-motion" || isReducedMotion;
 
@@ -593,6 +581,7 @@ export default function AccessoriesShop() {
     if (!previewItemId) return;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
+    lockScroll("accessories-modal");
 
     const focusTimer = window.requestAnimationFrame(() => {
       closeModalBtnRef.current?.focus();
@@ -631,8 +620,9 @@ export default function AccessoriesShop() {
       window.cancelAnimationFrame(focusTimer);
       window.removeEventListener("keydown", onKeyDown);
       document.body.style.overflow = prevOverflow;
+      unlockScroll("accessories-modal");
     };
-  }, [previewItemId, closePreview]);
+  }, [previewItemId, closePreview, lockScroll, unlockScroll]);
 
   const cartItems = useMemo(
     () =>
@@ -846,11 +836,12 @@ export default function AccessoriesShop() {
       <Navbar />
 
       <main
+        id="main"
         onPointerMove={!isTouch && !isLowPerf ? handleMainPointerMove : undefined}
         className="flex-1 w-full"
       >
         {/* Top Editorial Hero & Workshop Summary Card */}
-        <section className="relative overflow-hidden border-b studio-hairline pt-[120px] md:pt-[140px] pb-10 md:pb-12">
+        <section className="relative overflow-hidden sticker-band-warm border-b-2 border-[var(--sticker-edge)] pt-[120px] md:pt-[140px] pb-10 md:pb-12">
           <span
             aria-hidden="true"
             className="studio-grid-bg absolute inset-0 pointer-events-none"
@@ -858,10 +849,10 @@ export default function AccessoriesShop() {
           <div className="section-shell relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
             <div className="lg:col-span-7 flex flex-col gap-5">
               <div className="flex flex-wrap items-center gap-2.5">
-                <span className="font-mono text-[11px] md:text-xs uppercase tracking-eyebrow text-fg/75">
+                <span className={EYEBROW_CLASS}>
                   {copy.eyebrow}
                 </span>
-                <span className="px-2.5 py-0.5 rounded-full border studio-hairline font-mono text-[10px] uppercase tracking-eyebrow bg-surface-alt/70 text-fg/80">
+                <span className="px-2.5 py-0.5 rounded-full border border-[var(--sticker-edge)] font-mono text-[10px] uppercase tracking-eyebrow bg-[var(--sticker-paper-2)] text-[var(--sticker-ink-2)]">
                   {ui.editionBannerTag}
                 </span>
               </div>
@@ -870,33 +861,33 @@ export default function AccessoriesShop() {
                 as="h1"
                 immediate
                 text={copy.headlineLines}
-                className="font-display font-normal text-fg text-studio-hero"
+                className="font-display font-normal text-[var(--sticker-ink)] text-studio-hero"
               />
 
-              <p className="font-sans text-[16px] md:text-[17px] leading-[1.6] max-w-[600px] text-fg/80">
+              <p className="font-sans text-[16px] md:text-[17px] leading-[1.6] max-w-[600px] text-[var(--sticker-ink-2)]">
                 {copy.heroDesc}
               </p>
             </div>
 
-            <div className="lg:col-span-5 rounded-[22px] border-[1.5px] border-ink/80 shadow-[5px_5px_0_#111622] dark:border-cream/45 dark:shadow-[5px_5px_0_rgba(255,240,166,0.7)] bg-white/85 dark:bg-night-surface/90 p-5 sm:p-6 flex flex-col gap-4">
-              <p className="rounded-[14px] border studio-hairline px-3.5 py-3 font-sans text-[13.5px] leading-[1.55] bg-taupe/65 text-ink/85 dark:bg-night-elevated/80 dark:text-cream/85">
+            <div className="lg:col-span-5 rounded-[22px] sticker-surface-card sticker-diecut p-5 sm:p-6 flex flex-col gap-4">
+              <p className="rounded-[14px] border border-[var(--sticker-rule)] px-3.5 py-3 font-sans text-[13.5px] leading-[1.55] bg-[var(--sticker-paper-2)] text-[var(--sticker-ink-2)]">
                 {copy.partnerNote}
               </p>
 
-              <div className="flex flex-col divide-y studio-hairline">
+              <div className="flex flex-col divide-y divide-[var(--sticker-rule)]">
                 {copy.workshopNotes.map((row) => (
                   <div
                     key={row.num}
                     className="py-3 first:pt-1 last:pb-0 flex items-baseline gap-3.5"
                   >
-                    <span className="font-mono text-[10px] uppercase tracking-eyebrow text-fg/65 shrink-0">
+                    <span className="font-mono text-[10px] uppercase tracking-eyebrow text-[var(--sticker-muted)] shrink-0">
                       {row.num}
                     </span>
                     <div className="flex flex-col gap-0.5 min-w-0">
-                      <span className="font-sans text-sm font-semibold text-fg">
+                      <span className="font-sans text-sm font-semibold text-[var(--sticker-ink)]">
                         {row.title}
                       </span>
-                      <span className="font-sans text-[13px] leading-[1.48] text-fg/75">
+                      <span className="font-sans text-[13px] leading-[1.48] text-[var(--sticker-ink-2)]">
                         {row.detail}
                       </span>
                     </div>
@@ -922,7 +913,7 @@ export default function AccessoriesShop() {
                     ? { duration: 0 }
                     : { duration: 0.65, delay: 0.15, ease: EASE }
                 }
-                className="rounded-[24px] border-[1.5px] p-5 md:p-6 flex flex-col gap-4 scroll-mt-[110px] bg-taupe/85 border-ink/80 shadow-[5px_5px_0_#111622] dark:bg-night-surface dark:border-cream/45 dark:shadow-[5px_5px_0_rgba(255,240,166,0.7)]"
+                className="rounded-[24px] p-5 md:p-6 flex flex-col gap-4 scroll-mt-[110px] sticker-surface-card sticker-diecut"
               >
                 <div className="flex items-center justify-between gap-3">
                   <span className="font-mono text-[11px] uppercase tracking-eyebrow inline-flex items-center gap-2 text-fg/85">
@@ -948,7 +939,7 @@ export default function AccessoriesShop() {
                       initial={{ opacity: 0 }}
                       animate={{ opacity: 1 }}
                       exit={{ opacity: 0 }}
-                      className="rounded-[16px] border border-dashed px-4 py-4 font-sans text-[13.5px] leading-[1.52] border-ink/20 bg-cream/65 text-ink/75 dark:border-cream/20 dark:bg-night-elevated/65 dark:text-cream/75"
+                      className="rounded-[16px] border border-dashed px-4 py-4 font-sans text-[13.5px] leading-[1.52] border-[var(--sticker-rule)] bg-[var(--sticker-paper-2)] text-[var(--sticker-ink-2)]"
                     >
                       {copy.estimatorEmpty}
                     </motion.p>
@@ -968,7 +959,7 @@ export default function AccessoriesShop() {
                           animate={{ opacity: 1, y: 0 }}
                           exit={{ opacity: 0, scale: 0.96 }}
                           transition={{ duration: 0.25, ease: EASE }}
-                          className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 rounded-[14px] border p-2.5 bg-cream border-ink/15 dark:bg-night-elevated dark:border-cream/15"
+                          className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 rounded-[14px] border p-2.5 bg-[var(--sticker-paper-2)] border-[var(--sticker-rule)]"
                         >
                           <div className="flex items-center gap-2.5 min-w-0 flex-1">
                             <div className="w-10 h-10 rounded-lg overflow-hidden shrink-0 bg-surface-alt">
@@ -987,16 +978,16 @@ export default function AccessoriesShop() {
                               />
                             </div>
                             <div className="min-w-0">
-                              <div className="font-sans text-[13px] font-medium truncate text-fg">
+                              <div className="font-sans text-[13px] font-medium truncate text-[var(--sticker-ink)]">
                                 {item.name}
                               </div>
-                              <div className="font-mono text-[11px] text-fg/70">
+                              <div className="font-mono text-[11px] text-[var(--sticker-muted)]">
                                 {item.priceLabel}
                               </div>
                             </div>
                           </div>
 
-                          <div className="flex items-center gap-0.5 shrink-0 ml-auto">
+                          <div className="flex items-center gap-1 shrink-0 ml-auto">
                             <button
                               type="button"
                               aria-label={copy.decreaseAria(item.name)}
@@ -1009,7 +1000,7 @@ export default function AccessoriesShop() {
                             >
                               <Minus className="w-3.5 h-3.5" />
                             </button>
-                            <span className="w-6 text-center font-mono text-xs font-medium text-fg">
+                            <span className="w-6 text-center font-mono text-xs font-medium text-[var(--sticker-ink)]">
                               {qty}
                             </span>
                             <button
@@ -1032,7 +1023,7 @@ export default function AccessoriesShop() {
                                 fireSakugaStepMinusHover(e.currentTarget, true);
                               }}
                               onClick={() => removeItem(item.id)}
-                              className="w-9 h-9 rounded-full flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 text-ink/70 hover:text-ink hover:bg-taupe/70 focus-visible:ring-ink dark:text-cream/70 dark:hover:text-cream dark:hover:bg-night-hover dark:focus-visible:ring-butter"
+                              className="w-10 h-10 rounded-full flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 text-[var(--sticker-muted)] hover:text-[var(--sticker-ink)] hover:bg-[var(--sticker-paper-3)] focus-visible:ring-[var(--sticker-focus)]"
                             >
                               <Trash2 className="w-4 h-4" />
                             </button>
@@ -1043,21 +1034,21 @@ export default function AccessoriesShop() {
                   )}
                 </AnimatePresence>
 
-                <div className="pt-3 border-t border-fg/15 flex flex-col gap-1">
+                <div className="pt-3 border-t border-[var(--sticker-rule)] flex flex-col gap-1">
                   <div className="flex items-baseline justify-between gap-2">
-                    <span className="font-mono text-[11px] uppercase tracking-eyebrow text-fg/70">
+                    <span className="font-mono text-[11px] uppercase tracking-eyebrow text-[var(--sticker-muted)]">
                       {copy.estimatedTotalLabel}
                     </span>
                     <span
                       className={cn(
-                        "font-display font-normal tracking-[-0.01em] text-right text-fg py-[0.04em]",
+                        "font-display font-normal tracking-[-0.01em] text-right text-[var(--sticker-ink)] py-[0.04em]",
                         isVi ? "text-[18px] leading-[1.26] tracking-normal" : "text-[20px] leading-[1.16]"
                       )}
                     >
                       {estimatedSubtotalText}
                     </span>
                   </div>
-                  <p className="font-sans text-xs text-fg/75">
+                  <p className="font-sans text-xs text-[var(--sticker-muted)]">
                     {copy.currencyNote}
                   </p>
                 </div>
@@ -1074,7 +1065,7 @@ export default function AccessoriesShop() {
                         fireSakugaQuotePick(e.currentTarget);
                         handleBundleNavigate(e);
                       }}
-                      className="group w-full min-h-12 inline-flex items-center justify-center gap-3 px-6 py-3.5 rounded-full border-[1.5px] transition-colors duration-300 no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 border-ink bg-ink text-cream hover:bg-espresso hover:border-espresso focus-visible:ring-ink focus-visible:ring-offset-taupe dark:border-butter dark:bg-butter dark:text-ink dark:hover:bg-cream dark:hover:border-cream dark:focus-visible:ring-butter dark:focus-visible:ring-offset-night-surface"
+                      className="group w-full min-h-12 inline-flex items-center justify-center gap-3 px-6 py-3.5 rounded-full border-0 transition-colors duration-300 no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 bg-[var(--sticker-accent)] text-[var(--sticker-accent-ink)] hover:bg-[var(--sticker-accent-deep)] shadow-[0_0_0_4px_var(--sticker-white),0_0_0_6px_var(--sticker-shadow),5px_5px_0_var(--sticker-shadow)] focus-visible:ring-[var(--sticker-focus)] focus-visible:ring-offset-[var(--sticker-paper-3)]"
                     >
                       <span className="font-sans text-[15px] font-semibold leading-none tracking-[-0.01em]">
                         {copy.bundleCta}
@@ -1093,7 +1084,7 @@ export default function AccessoriesShop() {
                       fireSakugaQuotePick(e.currentTarget);
                       scrollToContact();
                     }}
-                    className="group w-full min-h-12 inline-flex items-center justify-center gap-3 px-6 py-3 rounded-full border-[1.5px] bg-transparent transition-colors duration-300 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 border-ink text-ink hover:bg-ink hover:text-cream focus-visible:ring-ink focus-visible:ring-offset-taupe dark:border-cream/35 dark:text-cream dark:hover:bg-cream dark:hover:text-ink dark:focus-visible:ring-butter dark:focus-visible:ring-offset-night-surface"
+                    className="group w-full min-h-12 inline-flex items-center justify-center gap-3 px-6 py-3 rounded-full border-2 border-[var(--sticker-edge)] bg-transparent transition-colors duration-300 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 text-[var(--sticker-ink)] shadow-[3px_3px_0_var(--sticker-shadow)] hover:bg-[var(--sticker-butter)] focus-visible:ring-[var(--sticker-focus)] focus-visible:ring-offset-[var(--sticker-paper-3)]"
                   >
                     <span className="font-sans text-[15px] font-semibold leading-snug tracking-[-0.01em] text-center">
                       {copy.orderCta}
@@ -1138,7 +1129,7 @@ export default function AccessoriesShop() {
                             prev?.source === "estimator" ? null : prev
                           );
                         }}
-                        className="min-h-10 px-2 -mr-2 rounded-[10px] font-mono text-[11px] uppercase tracking-wider underline underline-offset-4 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 text-ink/70 hover:text-ink focus-visible:ring-ink dark:text-cream/70 dark:hover:text-cream dark:focus-visible:ring-butter"
+                        className="min-h-10 px-2 -mr-2 rounded-[10px] font-mono text-[11px] uppercase tracking-wider underline underline-offset-4 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 text-[var(--sticker-muted)] hover:text-[var(--sticker-ink)] focus-visible:ring-[var(--sticker-focus)]"
                       >
                         {copy.clearList}
                       </button>
@@ -1167,12 +1158,12 @@ export default function AccessoriesShop() {
                 <div className="flex flex-col gap-3">
                   <div className="flex items-center justify-between gap-3">
                     <div className="flex items-baseline gap-3">
-                      <span className="font-mono text-xs uppercase tracking-eyebrow text-fg/70">
-                        ({copy.catalogNum})
+                      <span className="font-mono text-xs uppercase tracking-eyebrow text-[var(--sticker-muted)]">
+                        ({copy.catalogNum.padStart(3, "0")})
                       </span>
                       <h2
                         className={cn(
-                          "font-display font-normal text-fg py-[0.04em]",
+                          "font-display font-normal text-[var(--sticker-ink)] py-[0.04em]",
                           isVi
                             ? "text-[22px] sm:text-[27px] leading-[1.24] tracking-normal"
                             : "text-[24px] sm:text-[30px] leading-[1.12] tracking-[-0.01em]"
@@ -1181,11 +1172,11 @@ export default function AccessoriesShop() {
                         {copy.catalogTitle}
                       </h2>
                     </div>
-                    <span className="font-mono text-[11px] uppercase tracking-eyebrow shrink-0 text-fg/70">
+                    <span className="font-mono text-[11px] uppercase tracking-eyebrow shrink-0 text-[var(--sticker-muted)]">
                       [{copy.items.length} {copy.piecesLabel}]
                     </span>
                   </div>
-                  <p className="font-sans text-sm leading-normal text-ink/75 dark:text-cream/80">
+                  <p className="font-sans text-sm leading-normal text-[var(--sticker-ink-2)]">
                     {copy.catalogSubtitle}
                   </p>
                   <div className="studio-divider-x" />
@@ -1222,30 +1213,30 @@ export default function AccessoriesShop() {
                 initial={isLowPerf ? false : { opacity: 0.001, y: 24 }}
                 animate={isLowPerf ? { opacity: 1, y: 0 } : undefined}
                 whileInView={isLowPerf ? undefined : { opacity: 1, y: 0 }}
-                viewport={isLowPerf ? undefined : { once: true, amount: 0.14 }}
+                viewport={isLowPerf ? undefined : VIEWPORT}
                 transition={
                   isLowPerf ? { duration: 0 } : { duration: 0.75, ease: EASE }
                 }
-                className="relative overflow-visible rounded-[26px] bg-[#e6f0fb] text-ink p-6 sm:p-8 md:p-10 border-[1.5px] border-espresso shadow-[6px_6px_0_#1e3557] dark:bg-[#142033] dark:text-cream dark:border-butter/45 dark:shadow-[6px_6px_0_rgba(255,240,166,0.78)] flex flex-col gap-6 scroll-mt-[110px]"
+                className="relative overflow-visible rounded-[26px] sticker-surface-sky sticker-diecut p-6 sm:p-8 md:p-10 flex flex-col gap-6 scroll-mt-[110px]"
               >
                 <div
                   aria-hidden="true"
                   className="pointer-events-none absolute inset-0 rounded-[25px] overflow-hidden"
                 >
                   <span className="studio-grid-bg absolute inset-0 opacity-60 dark:opacity-45" />
-                  <div className="pointer-events-none absolute -top-24 -right-24 w-[340px] h-[340px] rounded-full bg-[radial-gradient(circle,rgba(255,240,166,0.58)_0%,transparent_70%)] dark:bg-[radial-gradient(circle,rgba(30,53,87,0.65)_0%,transparent_70%)]" />
+                  <div className="pointer-events-none absolute -top-24 -right-24 w-[340px] h-[340px] rounded-full bg-[radial-gradient(circle,rgba(255,237,166,0.58)_0%,transparent_70%)] dark:bg-[radial-gradient(circle,rgba(255,237,166,0.14)_0%,transparent_70%)]" />
                 </div>
 
                 <div className="relative z-10 flex flex-col gap-2.5">
                   <span
                     ref={contactEyebrowRef}
-                    className="font-mono text-[11px] md:text-xs font-bold uppercase tracking-eyebrow text-espresso dark:text-butter w-fit"
+                    className="font-mono text-[11px] md:text-xs font-bold uppercase tracking-eyebrow text-[var(--sticker-accent)] w-fit"
                   >
                     {copy.contactEyebrow}
                   </span>
                   <h2
                     className={cn(
-                      "font-display font-normal text-ink dark:text-cream py-[0.04em]",
+                      "font-display font-normal text-[var(--sticker-ink)] py-[0.04em]",
                       isVi
                         ? "text-[26px] sm:text-[34px] leading-[1.24] tracking-normal"
                         : "text-[30px] sm:text-[38px] leading-[1.12] tracking-[-0.01em]"
@@ -1253,16 +1244,16 @@ export default function AccessoriesShop() {
                   >
                     {copy.contactTitle}
                   </h2>
-                  <p className="font-sans text-[15px] leading-[1.6] text-ink/85 dark:text-cream/85 max-w-[540px]">
+                  <p className="font-sans text-[15px] leading-[1.6] text-[var(--sticker-ink-2)] max-w-[540px]">
                     {copy.contactDesc}
                   </p>
-                  <p className="font-sans text-[13px] leading-[1.54] text-ink/75 dark:text-cream/75 max-w-[560px]">
+                  <p className="font-sans text-[13px] leading-[1.54] text-[var(--sticker-ink-2)] max-w-[560px]">
                     {copy.contactPartnerNote}
                   </p>
                 </div>
 
                 {cartItems.length > 0 && (
-                  <div className="relative z-10 rounded-2xl bg-white/85 border border-espresso/25 dark:bg-cream/[0.08] dark:border-cream/15 p-4 flex flex-col gap-3">
+                  <div className="relative z-10 rounded-2xl bg-[var(--sticker-paper-3)] border-2 border-[var(--sticker-edge)] shadow-[4px_4px_0_var(--sticker-shadow)] p-4 flex flex-col gap-3">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div
                         onPointerEnter={(e) => {
@@ -1272,9 +1263,9 @@ export default function AccessoriesShop() {
                             dmTotalRef.current
                           );
                         }}
-                        className="flex flex-col gap-1 min-w-0 rounded-xl px-2 py-1 -mx-2 -my-1 cursor-default transition-colors hover:bg-white/70 dark:hover:bg-cream/[0.06]"
+                        className="flex flex-col gap-1 min-w-0 rounded-xl px-2 py-1 -mx-2 -my-1 cursor-default transition-colors hover:bg-[var(--sticker-paper-2)]"
                       >
-                        <span className="font-mono text-[10px] font-bold uppercase tracking-eyebrow text-espresso dark:text-butter flex flex-wrap items-center gap-1.5">
+                        <span className="font-mono text-[10px] font-bold uppercase tracking-eyebrow text-[var(--sticker-accent)] flex flex-wrap items-center gap-1.5">
                           <span>{copy.readyForDm(totalCount)}</span>
                           <span>·</span>
                           <span
@@ -1284,7 +1275,7 @@ export default function AccessoriesShop() {
                             {estimatedSubtotalText}
                           </span>
                         </span>
-                        <div className="font-sans text-[13px] text-ink/85 dark:text-cream/90 truncate">
+                        <div className="font-sans text-[13px] text-[var(--sticker-ink-2)] truncate">
                           {cartItems
                             .map(({ item, qty }) => `${item.name} x${qty}`)
                             .join(", ")}
@@ -1300,7 +1291,7 @@ export default function AccessoriesShop() {
                           onClick={(e) =>
                             handleCopyList("contact", e.currentTarget)
                           }
-                          className="theme-butter-card min-h-10 inline-flex items-center gap-2 rounded-full bg-ink hover:bg-espresso text-butter dark:bg-butter dark:hover:bg-cream dark:text-ink px-4 py-2 font-mono text-[11px] font-bold uppercase tracking-wider transition-colors cursor-pointer active:scale-x-[1.04] active:scale-y-[0.94] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-espresso dark:focus-visible:ring-butter focus-visible:ring-offset-2 focus-visible:ring-offset-[#e6f0fb] dark:focus-visible:ring-offset-[#142033]"
+                          className="min-h-10 inline-flex items-center gap-2 rounded-full bg-ink hover:bg-espresso text-butter dark:bg-butter dark:hover:bg-cream dark:text-ink px-4 py-2 font-mono text-[11px] font-bold uppercase tracking-wider transition-colors cursor-pointer active:scale-x-[1.04] active:scale-y-[0.94] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sticker-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--sticker-sky)]"
                         >
                           {copiedList ? (
                             <>
@@ -1324,7 +1315,7 @@ export default function AccessoriesShop() {
                             fireSakugaContactBundleClick(e.currentTarget);
                             handleBundleNavigate(e);
                           }}
-                          className="min-h-10 inline-flex items-center gap-2 rounded-full border border-espresso bg-white hover:bg-ink text-ink hover:text-cream dark:border-cream/30 dark:bg-transparent dark:hover:bg-cream dark:text-cream dark:hover:text-ink px-4 py-2 font-sans text-[13px] font-medium transition-colors no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-espresso dark:focus-visible:ring-butter focus-visible:ring-offset-2 focus-visible:ring-offset-[#e6f0fb] dark:focus-visible:ring-offset-[#142033]"
+                          className="min-h-10 inline-flex items-center gap-2 rounded-full border-2 border-[var(--sticker-edge)] bg-[var(--sticker-paper-3)] hover:bg-[var(--sticker-ink)] text-[var(--sticker-ink)] hover:text-[var(--sticker-paper-3)] px-4 py-2 font-sans text-[13px] font-medium transition-colors no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sticker-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--sticker-sky)]"
                         >
                           <span>{copy.bundleCta}</span>
                           <ArrowRight className="w-3.5 h-3.5 shrink-0" />
@@ -1350,7 +1341,7 @@ export default function AccessoriesShop() {
                 <div className="relative z-10 grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                   {DIRECT_CONTACTS.map((contact, idx) => {
                     const cardClass = cn(
-                      "group flex items-center justify-between gap-3 rounded-2xl bg-white text-ink border-[1.5px] border-espresso/85 shadow-[3px_3px_0_#1e3557] hover:border-[var(--ch-accent)] hover:shadow-[4px_4px_0_var(--ch-accent)] dark:bg-cream/[0.08] dark:text-cream dark:border-cream/25 dark:shadow-[3px_3px_0_rgba(255,240,166,0.24)] dark:hover:bg-cream/[0.14] dark:hover:border-[var(--ch-accent)] dark:hover:shadow-[4px_4px_0_var(--ch-accent)] px-4 py-3.5 min-h-14 text-left transition-[box-shadow,border-color,background-color] duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-espresso dark:focus-visible:ring-butter focus-visible:ring-offset-2 focus-visible:ring-offset-[#e6f0fb] dark:focus-visible:ring-offset-[#142033]",
+                      "group flex items-center justify-between gap-3 rounded-2xl bg-[var(--sticker-paper-3)] text-[var(--sticker-ink)] border-2 border-[var(--sticker-edge)] shadow-[3px_3px_0_var(--sticker-shadow)] hover:border-[var(--ch-accent)] hover:shadow-[4px_4px_0_var(--ch-accent)] dark:hover:bg-[var(--sticker-paper-2)] px-4 py-3.5 min-h-14 text-left transition-[box-shadow,border-color,background-color] duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sticker-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--sticker-sky)]",
                       contact.spanFull && "sm:col-span-2"
                     );
                     const channelVars = {
@@ -1392,10 +1383,10 @@ export default function AccessoriesShop() {
                           className={cn(cardClass, "cursor-pointer")}
                         >
                           <div className="min-w-0">
-                            <div className="font-mono text-[10px] uppercase tracking-eyebrow text-espresso/70 dark:text-cream/70 mb-0.5">
+                            <div className="font-mono text-[10px] uppercase tracking-eyebrow text-[var(--sticker-muted)] mb-0.5">
                               [{contact.label}]
                             </div>
-                            <div className="font-sans text-[15px] font-medium text-ink dark:text-cream group-hover:text-[var(--ch-text-light)] dark:group-hover:text-[var(--ch-text-dark)] transition-colors truncate">
+                            <div className="font-sans text-[15px] font-medium text-[var(--sticker-ink)] group-hover:text-[var(--ch-text-light)] dark:group-hover:text-[var(--ch-text-dark)] transition-colors truncate">
                               {contact.value}
                             </div>
                           </div>
@@ -1405,7 +1396,7 @@ export default function AccessoriesShop() {
                               {copy.copiedShort}
                             </span>
                           ) : (
-                            <Copy className="w-4 h-4 text-espresso/65 dark:text-cream/70 group-hover:text-[var(--ch-text-light)] dark:group-hover:text-[var(--ch-text-dark)] transition-colors shrink-0" />
+                            <Copy className="w-4 h-4 text-[var(--sticker-muted)] group-hover:text-[var(--ch-text-light)] dark:group-hover:text-[var(--ch-text-dark)] transition-colors shrink-0" />
                           )}
                         </motion.button>
                       );
@@ -1439,7 +1430,7 @@ export default function AccessoriesShop() {
                         animate={isLowPerf ? { opacity: 1, y: 0 } : undefined}
                         whileInView={isLowPerf ? undefined : { opacity: 1, y: 0 }}
                         viewport={
-                          isLowPerf ? undefined : { once: true, amount: 0.2 }
+                          isLowPerf ? undefined : VIEWPORT
                         }
                         transition={
                           isLowPerf
@@ -1453,24 +1444,24 @@ export default function AccessoriesShop() {
                         className={cardClass}
                       >
                         <div className="min-w-0">
-                          <div className="font-mono text-[10px] uppercase tracking-eyebrow text-espresso/70 dark:text-cream/70 mb-0.5">
+                          <div className="font-mono text-[10px] uppercase tracking-eyebrow text-[var(--sticker-muted)] mb-0.5">
                             [{contact.label}]
                           </div>
-                          <div className="font-sans text-[15px] font-medium text-ink dark:text-cream group-hover:text-[var(--ch-text-light)] dark:group-hover:text-[var(--ch-text-dark)] transition-colors truncate">
+                          <div className="font-sans text-[15px] font-medium text-[var(--sticker-ink)] group-hover:text-[var(--ch-text-light)] dark:group-hover:text-[var(--ch-text-dark)] transition-colors truncate">
                             {contact.value}
                           </div>
                         </div>
-                        <ArrowUpRight className="w-4 h-4 text-espresso/65 dark:text-cream/70 group-hover:text-[var(--ch-text-light)] dark:group-hover:text-[var(--ch-text-dark)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-[color,transform] duration-300 shrink-0" />
+                        <ArrowUpRight className="w-4 h-4 text-[var(--sticker-muted)] group-hover:text-[var(--ch-text-light)] dark:group-hover:text-[var(--ch-text-dark)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-[color,transform] duration-300 shrink-0" />
                       </motion.a>
                     );
                   })}
                 </div>
 
-                <div className="relative z-10 pt-3 border-t border-espresso/15 dark:border-cream/15 flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex flex-wrap items-center gap-2 font-sans text-[13px] text-ink/80 dark:text-cream/80">
+                <div className="relative z-10 pt-3 border-t border-[var(--sticker-rule)] flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex flex-wrap items-center gap-2 font-sans text-[13px] text-[var(--sticker-ink-2)]">
                     <span
                       ref={mailIconRef}
-                      className="inline-flex shrink-0 text-espresso dark:text-butter"
+                      className="inline-flex shrink-0 text-[var(--sticker-accent)]"
                     >
                       <Mail className="w-4 h-4" />
                     </span>
@@ -1485,7 +1476,7 @@ export default function AccessoriesShop() {
                         );
                       }}
                       onClick={(e) => fireSakugaEmailClick(e.currentTarget)}
-                      className="font-mono text-xs font-bold text-espresso dark:text-butter hover:underline underline-offset-4 break-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-espresso dark:focus-visible:ring-butter rounded"
+                      className="min-h-10 inline-flex items-center font-mono text-xs font-bold text-[var(--sticker-accent)] hover:underline underline-offset-4 break-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sticker-focus)] rounded"
                     >
                       FluffNii.furries@gmail.com
                     </a>
@@ -1500,7 +1491,7 @@ export default function AccessoriesShop() {
                       fireSakugaContactBundleClick(e.currentTarget);
                       handleBundleNavigate(e);
                     }}
-                    className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold uppercase tracking-wider text-espresso hover:text-ink dark:text-cream dark:hover:text-butter underline underline-offset-4 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-espresso dark:focus-visible:ring-butter rounded"
+                    className="min-h-10 inline-flex items-center gap-1.5 font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--sticker-accent)] hover:text-[var(--sticker-ink)] underline underline-offset-4 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sticker-focus)] rounded"
                   >
                     <span>{copy.bundleCta}</span>
                     <ArrowUpRight className="w-3.5 h-3.5" />
@@ -1516,7 +1507,7 @@ export default function AccessoriesShop() {
       {totalCount > 0 && (
         <div
           className={cn(
-            "fixed bottom-0 inset-x-0 z-50 lg:hidden border-t px-4 py-3 border-ink/15 shadow-[0_-8px_28px_rgba(17,22,34,0.12)] dark:border-cream/15 dark:shadow-[0_-8px_28px_rgba(0,0,0,0.45)]",
+            "fixed bottom-0 inset-x-0 z-50 lg:hidden border-t-2 px-4 py-3 border-[var(--sticker-edge)] shadow-[0_-8px_28px_rgba(31,19,11,0.12)] dark:shadow-[0_-8px_28px_rgba(0,0,0,0.45)]",
             !isLowPerf
               ? "backdrop-blur-md bg-cream/95 dark:bg-night-surface/95"
               : "bg-cream/[0.98] dark:bg-night-surface/[0.98]"
@@ -1533,7 +1524,7 @@ export default function AccessoriesShop() {
               aria-label={copy.stickyReviewAria}
               className="min-h-11 px-2.5 py-1.5 -ml-1 rounded-xl text-left transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 hover:bg-taupe/70 focus-visible:ring-ink dark:hover:bg-night-elevated/80 dark:focus-visible:ring-butter"
             >
-              <div className="font-mono text-[10px] uppercase tracking-eyebrow text-fg/70">
+              <div className="font-mono text-[10px] uppercase tracking-eyebrow text-[var(--sticker-muted)]">
                 {totalCount}{" "}
                 {totalCount === 1 ? copy.itemSingular : copy.itemPlural} ·{" "}
                 {copy.stickyReviewLabel}
@@ -1593,14 +1584,14 @@ export default function AccessoriesShop() {
               exit={{ opacity: 0, scale: 0.95, y: 10 }}
               transition={{ duration: 0.35, ease: EASE }}
               onClick={(e) => e.stopPropagation()}
-              className="relative w-full max-w-[720px] max-h-[90vh] overflow-y-auto rounded-3xl border shadow-modal bg-surface text-fg border-fg/15"
+              className="relative w-full max-w-[720px] max-h-[90vh] overflow-y-auto rounded-3xl border-2 shadow-[8px_8px_0_var(--sticker-shadow)] bg-[var(--sticker-paper-3)] text-[var(--sticker-ink)] border-[var(--sticker-edge)]"
             >
               <button
                 ref={closeModalBtnRef}
                 type="button"
                 aria-label={copy.closePreviewAria}
                 onClick={closePreview}
-                className="absolute top-4 right-4 z-30 w-10 h-10 rounded-full border transition-colors flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 bg-cream/90 border-ink/20 text-ink hover:bg-ink hover:text-cream focus-visible:ring-ink dark:bg-night-surface/90 dark:border-cream/20 dark:text-cream dark:hover:bg-butter dark:hover:text-ink dark:hover:border-butter dark:focus-visible:ring-butter"
+                className="absolute top-4 right-4 z-30 w-10 h-10 rounded-full border-2 transition-colors flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 bg-[var(--sticker-paper-3)] border-[var(--sticker-edge)] text-[var(--sticker-ink)] hover:bg-[var(--sticker-ink)] hover:text-[var(--sticker-paper-3)] focus-visible:ring-[var(--sticker-focus)] dark:hover:bg-butter dark:hover:text-ink dark:hover:border-butter"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1632,12 +1623,12 @@ export default function AccessoriesShop() {
               <div className="p-6 flex flex-col gap-5">
                 <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
                   <div className="flex flex-col gap-1.5 min-w-0">
-                    <span className="font-mono text-[11px] uppercase tracking-eyebrow text-fg/70">
+                    <span className="font-mono text-[11px] uppercase tracking-eyebrow text-[var(--sticker-muted)]">
                       [{previewItem.subtitle} · {previewItem.statusBadge}]
                     </span>
                     <h3
                       className={cn(
-                        "font-display font-normal text-fg py-[0.04em]",
+                        "font-display font-normal text-[var(--sticker-ink)] py-[0.04em]",
                         isVi
                           ? "text-[22px] leading-[1.24] tracking-normal"
                           : "text-[25px] leading-[1.12] tracking-[-0.01em]"
@@ -1645,7 +1636,7 @@ export default function AccessoriesShop() {
                     >
                       {previewItem.name}
                     </h3>
-                    <p className="font-sans text-sm leading-[1.58] max-w-[460px] text-fg/80">
+                    <p className="font-sans text-sm leading-[1.58] max-w-[460px] text-[var(--sticker-ink-2)]">
                       {previewItem.description}
                     </p>
                   </div>
@@ -1656,7 +1647,7 @@ export default function AccessoriesShop() {
                         if (!isSakugaHoverPointer(e)) return;
                         fireSakugaShardHover(e.currentTarget);
                       }}
-                      className="inline-block rounded-md px-1 -mx-1 font-mono text-[15px] font-bold text-fg transition-colors hover:bg-butter/70 dark:hover:bg-butter/20 dark:hover:text-butter"
+                      className="inline-block rounded-md px-1 -mx-1 font-mono text-[15px] font-bold text-[var(--sticker-ink)] transition-colors hover:bg-butter/70 dark:hover:bg-butter/20 dark:hover:text-butter"
                     >
                       {previewItem.priceLabel}
                     </span>
@@ -1667,7 +1658,7 @@ export default function AccessoriesShop() {
                 </div>
 
                 {previewItem.specs.length > 0 && (
-                  <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2 pt-4 border-t border-dashed border-fg/15">
+                  <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2 pt-4 border-t-2 border-dashed border-[var(--sticker-rule)]">
                     {previewItem.specs.map((spec, specIdx) => (
                       <li
                         key={`${previewItem.id}-modal-spec-${specIdx}`}

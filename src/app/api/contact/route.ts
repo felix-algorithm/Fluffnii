@@ -1,14 +1,25 @@
 import { NextResponse } from "next/server";
 import { getCommissionStatus } from "@/lib/commissionStatus";
+import {
+  BODY_DTD_OPTIONS,
+  COMMISSION_TYPE_ALLOWLIST,
+  EMAIL_REGEX,
+  IS_PRODUCTION,
+  getAllowedRecaptchaHosts,
+  isAllowedRequestOrigin,
+  isValidHttpUrl,
+} from "@/lib/siteConfig";
 
 export const runtime = "nodejs";
 
 const DEFAULT_STUDIO_EMAIL = "FluffNii.furries@gmail.com";
 const DEFAULT_RESEND_FROM = "FluffNii Studio <onboarding@resend.dev>";
-const BODY_DTD_OPTIONS = new Set(["Only body", "Half-body", "Fullsuit"]);
-const EMAIL_REGEX = /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]{2,}$/;
 const MAX_BODY_BYTES = 16384;
 const MIN_FORM_ELAPSED_MS = 2500;
+const MAX_FORM_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+const RATE_LIMIT_MAX_REQUESTS = 5;
+const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;
+const RATE_LIMIT_MAX_BUCKETS = 2000;
 const RESEND_TIMEOUT_MS = 12000;
 const RECAPTCHA_VERIFY_URL = "https://www.google.com/recaptcha/api/siteverify";
 const RECAPTCHA_TIMEOUT_MS = 8000;
@@ -18,11 +29,15 @@ const DEFAULT_RECAPTCHA_MIN_SCORE = 0.5;
 type ContactLang = "en" | "vi";
 
 type ContactErrorCode =
+  | "UNSUPPORTED_MEDIA_TYPE"
+  | "FORBIDDEN_ORIGIN"
+  | "RATE_LIMITED"
   | "PAYLOAD_TOO_LARGE"
   | "INVALID_JSON"
   | "TOO_FAST"
   | "MISSING_FIELDS"
   | "INVALID_EMAIL"
+  | "INVALID_REF_LINK"
   | "MISSING_TYPES"
   | "RECAPTCHA_FAILED"
   | "SERVICE_UNAVAILABLE"
@@ -40,8 +55,14 @@ interface ContactPayload {
   lang: ContactLang;
 }
 
-function errorResponse(errorCode: ContactErrorCode, status: number) {
-  return NextResponse.json({ ok: false, errorCode }, { status });
+const rateLimitBuckets = new Map<string, number[]>();
+
+function errorResponse(
+  errorCode: ContactErrorCode,
+  status: number,
+  headers?: HeadersInit
+) {
+  return NextResponse.json({ ok: false, errorCode }, { status, headers });
 }
 
 function cleanSingleLine(value: unknown, maxLen: number): string {
@@ -74,6 +95,112 @@ function isCloudflareWorkersRuntime(): boolean {
   return Boolean(process.env.CF_PAGES || process.env.WORKERS_CI);
 }
 
+function getClientIp(request: Request): string {
+  return (
+    cleanSingleLine(
+      request.headers.get("cf-connecting-ip") ||
+        request.headers.get("x-forwarded-for")?.split(",")[0] ||
+        "",
+      100
+    ) || "unknown"
+  );
+}
+
+function checkRateLimit(clientKey: string): {
+  allowed: boolean;
+  retryAfterSeconds: number;
+} {
+  const now = Date.now();
+  const windowStart = now - RATE_LIMIT_WINDOW_MS;
+
+  if (rateLimitBuckets.size > RATE_LIMIT_MAX_BUCKETS) {
+    for (const [key, timestamps] of rateLimitBuckets.entries()) {
+      const recent = timestamps.filter((ts) => ts > windowStart);
+      if (recent.length === 0) {
+        rateLimitBuckets.delete(key);
+      } else {
+        rateLimitBuckets.set(key, recent);
+      }
+      if (rateLimitBuckets.size <= RATE_LIMIT_MAX_BUCKETS) break;
+    }
+    while (rateLimitBuckets.size > RATE_LIMIT_MAX_BUCKETS) {
+      const oldestKey = rateLimitBuckets.keys().next().value;
+      if (oldestKey === undefined) break;
+      rateLimitBuckets.delete(oldestKey);
+    }
+  }
+
+  const existing = rateLimitBuckets.get(clientKey) || [];
+  const activeTimestamps = existing.filter((ts) => ts > windowStart);
+
+  if (activeTimestamps.length >= RATE_LIMIT_MAX_REQUESTS) {
+    rateLimitBuckets.set(clientKey, activeTimestamps);
+    const oldestInWindow = activeTimestamps[0] ?? now;
+    const retryAfterSeconds = Math.max(
+      1,
+      Math.ceil((oldestInWindow + RATE_LIMIT_WINDOW_MS - now) / 1000)
+    );
+    return { allowed: false, retryAfterSeconds };
+  }
+
+  activeTimestamps.push(now);
+  rateLimitBuckets.set(clientKey, activeTimestamps);
+  return { allowed: true, retryAfterSeconds: 0 };
+}
+
+class PayloadTooLargeError extends Error {
+  constructor() {
+    super("PAYLOAD_TOO_LARGE");
+  }
+}
+
+async function readJsonTextWithLimit(
+  request: Request,
+  maxBytes: number
+): Promise<string> {
+  const headerLength = Number(request.headers.get("content-length"));
+  if (Number.isFinite(headerLength) && headerLength > maxBytes) {
+    throw new PayloadTooLargeError();
+  }
+
+  if (!request.body) {
+    return "";
+  }
+
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let totalBytes = 0;
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!value || value.byteLength === 0) continue;
+
+      totalBytes += value.byteLength;
+      if (totalBytes > maxBytes) {
+        await reader.cancel().catch(() => {});
+        throw new PayloadTooLargeError();
+      }
+      chunks.push(value);
+    }
+  } finally {
+    try {
+      reader.releaseLock();
+    } catch {
+    }
+  }
+
+  const combined = new Uint8Array(totalBytes);
+  let offset = 0;
+  for (const chunk of chunks) {
+    combined.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+
+  return new TextDecoder().decode(combined);
+}
+
 function formatCommissionList(types: string[]): string {
   return types
     .map((type) =>
@@ -89,11 +216,13 @@ async function verifyRecaptchaV3({
   token,
   remoteIp,
   minScore,
+  allowedHosts,
 }: {
   secretKey: string;
   token: string;
   remoteIp: string;
   minScore: number;
+  allowedHosts: Set<string>;
 }): Promise<boolean> {
   if (!token) return false;
   try {
@@ -101,7 +230,7 @@ async function verifyRecaptchaV3({
       secret: secretKey,
       response: token,
     });
-    if (remoteIp) {
+    if (remoteIp && remoteIp !== "unknown") {
       params.append("remoteip", remoteIp);
     }
     const res = await fetch(RECAPTCHA_VERIFY_URL, {
@@ -116,12 +245,19 @@ async function verifyRecaptchaV3({
       success?: boolean;
       score?: number;
       action?: string;
+      hostname?: string;
     };
+    const hostOk =
+      typeof data?.hostname === "string" &&
+      allowedHosts.has(data.hostname.toLowerCase());
+
     return Boolean(
       res.ok &&
         data?.success === true &&
-        (!data.action || data.action === RECAPTCHA_EXPECTED_ACTION) &&
-        (typeof data.score !== "number" || data.score >= minScore)
+        data.action === RECAPTCHA_EXPECTED_ACTION &&
+        typeof data.score === "number" &&
+        data.score >= minScore &&
+        hostOk
     );
   } catch {
     return false;
@@ -173,8 +309,8 @@ function buildEmailContent(payload: ContactPayload, isWaitlist: boolean) {
     .map(
       ([label, value]) => `
         <tr>
-          <td style="padding:10px 12px;border-bottom:1px solid #d0dfee;color:#536175;font-size:13px;width:170px;vertical-align:top;">${escapeHtml(label)}</td>
-          <td style="padding:10px 12px;border-bottom:1px solid #d0dfee;color:#111622;font-size:15px;font-weight:500;">${escapeHtml(value)}</td>
+          <td style="padding:10px 12px;border-bottom:1px solid #e6dfd1;color:#6e6052;font-size:13px;width:170px;vertical-align:top;">${escapeHtml(label)}</td>
+          <td style="padding:10px 12px;border-bottom:1px solid #e6dfd1;color:#261f18;font-size:15px;font-weight:500;">${escapeHtml(value)}</td>
         </tr>`
     )
     .join("");
@@ -184,18 +320,18 @@ function buildEmailContent(payload: ContactPayload, isWaitlist: boolean) {
     : "FluffNii Studio · New Quote Request";
 
   const html = `
-    <div style="background:#f5f8fc;padding:24px;font-family:system-ui,-apple-system,sans-serif;color:#111622;">
-      <div style="max-width:640px;margin:0 auto;background:#ffffff;border:1px solid #d0dfee;border-radius:16px;overflow:hidden;">
-        <div style="background:#111622;color:#f5f8fc;padding:20px 24px;">
-          <div style="font-size:12px;letter-spacing:0.08em;text-transform:uppercase;color:#fff0a6;">${escapeHtml(badgeTitle)}</div>
-          <h2 style="margin:6px 0 0;font-size:20px;font-weight:600;">${escapeHtml(payload.name)} — ${escapeHtml(payload.species)}</h2>
+    <div style="background:#f6f2e9;padding:24px;font-family:system-ui,-apple-system,sans-serif;color:#261f18;">
+      <div style="max-width:640px;margin:0 auto;background:#fdfcf9;border:1px solid #261f18;border-radius:16px;overflow:hidden;">
+        <div style="background:#261f18;color:#faf6ee;padding:20px 24px;">
+          <div style="font-size:12px;letter-spacing:0.08em;text-transform:uppercase;color:#fcee9f;">${escapeHtml(badgeTitle)}</div>
+          <h2 style="margin:6px 0 0;font-size:20px;font-weight:600;color:#faf6ee;">${escapeHtml(payload.name)} — ${escapeHtml(payload.species)}</h2>
         </div>
         <table style="width:100%;border-collapse:collapse;">
           ${htmlRows}
         </table>
-        <div style="padding:18px 24px;background:#edf3fa;">
-          <div style="font-size:12px;letter-spacing:0.06em;text-transform:uppercase;color:#536175;margin-bottom:8px;">Project notes</div>
-          <div style="white-space:pre-wrap;font-size:15px;line-height:1.55;color:#111622;">${escapeHtml(payload.message)}</div>
+        <div style="padding:18px 24px;background:#faf6ee;border-top:1px solid #e6dfd1;">
+          <div style="font-size:12px;letter-spacing:0.06em;text-transform:uppercase;color:#6e6052;margin-bottom:8px;">Project notes</div>
+          <div style="white-space:pre-wrap;font-size:15px;line-height:1.55;color:#261f18;">${escapeHtml(payload.message)}</div>
         </div>
       </div>
     </div>
@@ -273,33 +409,54 @@ async function sendViaSmtp({
     port,
     secure: port === 465,
     auth: { user, pass },
+    connectionTimeout: 10000,
+    greetingTimeout: 10000,
+    socketTimeout: 15000,
   });
 
-  await transporter.sendMail({
-    from: `"FluffNii Studio Contact" <${user}>`,
-    to,
-    replyTo: replyName ? `"${replyName}" <${replyEmail}>` : replyEmail,
-    subject,
-    text,
-    html,
-  });
+  try {
+    await transporter.sendMail({
+      from: { name: "FluffNii Studio Contact", address: user },
+      to,
+      replyTo: replyName
+        ? { name: replyName, address: replyEmail }
+        : replyEmail,
+      subject,
+      text,
+      html,
+    });
+  } finally {
+    transporter.close();
+  }
 }
 
 export async function POST(request: Request) {
-  const headerLength = Number(request.headers.get("content-length"));
-  if (Number.isFinite(headerLength) && headerLength > MAX_BODY_BYTES) {
-    return errorResponse("PAYLOAD_TOO_LARGE", 413);
+  const contentType = request.headers.get("content-type")?.trim().toLowerCase() || "";
+  const mimeType = contentType.split(";")[0]?.trim() || "";
+  if (mimeType !== "application/json") {
+    return errorResponse("UNSUPPORTED_MEDIA_TYPE", 415);
+  }
+
+  if (!isAllowedRequestOrigin(request)) {
+    return errorResponse("FORBIDDEN_ORIGIN", 403);
+  }
+
+  const remoteIp = getClientIp(request);
+  const rateCheck = checkRateLimit(remoteIp);
+  if (!rateCheck.allowed) {
+    return errorResponse("RATE_LIMITED", 429, {
+      "Retry-After": String(rateCheck.retryAfterSeconds),
+    });
   }
 
   let rawText: string;
   try {
-    rawText = await request.text();
-  } catch {
+    rawText = await readJsonTextWithLimit(request, MAX_BODY_BYTES);
+  } catch (err) {
+    if (err instanceof PayloadTooLargeError) {
+      return errorResponse("PAYLOAD_TOO_LARGE", 413);
+    }
     return errorResponse("INVALID_JSON", 400);
-  }
-
-  if (new TextEncoder().encode(rawText).length > MAX_BODY_BYTES) {
-    return errorResponse("PAYLOAD_TOO_LARGE", 413);
   }
 
   let rawBody: unknown;
@@ -319,11 +476,20 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true, isWaitlist: false });
   }
 
-  if (typeof record.startedAt === "number" && Number.isFinite(record.startedAt)) {
-    const elapsed = Date.now() - record.startedAt;
-    if (elapsed >= 0 && elapsed < MIN_FORM_ELAPSED_MS) {
-      return errorResponse("TOO_FAST", 400);
-    }
+  if (
+    typeof record.startedAt !== "number" ||
+    !Number.isFinite(record.startedAt) ||
+    record.startedAt <= 0
+  ) {
+    return errorResponse("INVALID_JSON", 400);
+  }
+
+  const elapsed = Date.now() - record.startedAt;
+  if (elapsed < 0 || elapsed > MAX_FORM_AGE_MS) {
+    return errorResponse("INVALID_JSON", 400);
+  }
+  if (elapsed < MIN_FORM_ELAPSED_MS) {
+    return errorResponse("TOO_FAST", 400);
   }
 
   const name = cleanSingleLine(record.name, 120);
@@ -340,7 +506,7 @@ export async function POST(request: Request) {
         new Set(
           record.commissionTypes
             .map((item) => cleanSingleLine(item, 80))
-            .filter(Boolean)
+            .filter((item) => COMMISSION_TYPE_ALLOWLIST.has(item))
         )
       ).slice(0, 20)
     : [];
@@ -353,14 +519,31 @@ export async function POST(request: Request) {
     return errorResponse("INVALID_EMAIL", 400);
   }
 
+  if (!isValidHttpUrl(refLink)) {
+    return errorResponse("INVALID_REF_LINK", 400);
+  }
+
   if (commissionTypes.length === 0) {
     return errorResponse("MISSING_TYPES", 400);
   }
 
+  const recaptchaSiteKey =
+    process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY?.trim() || "";
+  const hasRecaptchaSiteKey = Boolean(
+    recaptchaSiteKey && !recaptchaSiteKey.startsWith("your_")
+  );
   const recaptchaSecret = process.env.RECAPTCHA_SECRET_KEY?.trim() || "";
   const hasRecaptchaSecret = Boolean(
     recaptchaSecret && !recaptchaSecret.startsWith("your_")
   );
+
+  if ((IS_PRODUCTION || hasRecaptchaSiteKey) && !hasRecaptchaSecret) {
+    console.error(
+      "[api/contact] Missing RECAPTCHA_SECRET_KEY; failing closed."
+    );
+    return errorResponse("SERVICE_UNAVAILABLE", 503);
+  }
+
   const parsedMinScore = Number(process.env.RECAPTCHA_MIN_SCORE);
   const minScore =
     Number.isFinite(parsedMinScore) &&
@@ -371,17 +554,12 @@ export async function POST(request: Request) {
 
   if (hasRecaptchaSecret) {
     const recaptchaToken = cleanSingleLine(record.recaptchaToken, 4096);
-    const remoteIp = cleanSingleLine(
-      request.headers.get("cf-connecting-ip") ||
-        request.headers.get("x-forwarded-for")?.split(",")[0] ||
-        "",
-      100
-    );
     const recaptchaOk = await verifyRecaptchaV3({
       secretKey: recaptchaSecret,
       token: recaptchaToken,
       remoteIp,
       minScore,
+      allowedHosts: getAllowedRecaptchaHosts(request.headers),
     });
     if (!recaptchaOk) {
       return errorResponse("RECAPTCHA_FAILED", 400);
@@ -431,7 +609,9 @@ export async function POST(request: Request) {
   const { open } = getCommissionStatus();
   const isWaitlist = !open;
   const { subject, text, html } = buildEmailContent(payload, isWaitlist);
-  const replyName = payload.name.replace(/["<>\\\r\n]/g, "");
+  const replyName = payload.name
+    .replace(/[\u0000-\u001f\u007f"<>\\]/g, "")
+    .trim();
 
   try {
     if (hasResend && resendApiKey) {

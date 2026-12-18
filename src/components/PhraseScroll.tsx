@@ -2,11 +2,18 @@
 
 import React, { useRef, useMemo } from "react";
 import { motion, useScroll, useTransform, MotionValue } from "framer-motion";
+import { useDeviceTier } from "@/lib/deviceTier";
 
 function isLightHighlight(color: string | null): boolean {
   if (!color) return false;
   const c = color.trim().toLowerCase();
-  if (c === "#dce8f5" || c === "#fff0a6" || c === "#f5f8fc" || c === "#ffffff") {
+  if (
+    c === "#dce8f5" ||
+    c === "#fceea3" ||
+    c === "#fff0a6" ||
+    c === "#f5f8fc" ||
+    c === "#ffffff"
+  ) {
     return true;
   }
   const hex = c.replace(/^#/, "");
@@ -64,6 +71,7 @@ interface MotProps {
   progress: MotionValue<number>;
   couleurSurlignage: string | null;
   couleurTexte?: string;
+  reducedMotion: boolean;
 }
 
 function Mot({
@@ -73,6 +81,7 @@ function Mot({
   progress,
   couleurSurlignage,
   couleurTexte,
+  reducedMotion,
 }: MotProps) {
   const debut = (index / total) * 0.85;
   const fin = debut + (1 / total) * 1.4;
@@ -82,6 +91,35 @@ function Mot({
   const revealMix = useTransform(progress, [debut, clampedEnd], [0, 1]);
   const baseFade = useTransform(progress, [debut, clampedEnd], [1, 0]);
   const hasLightHighlight = isLightHighlight(couleurSurlignage);
+
+  if (reducedMotion) {
+    return (
+      <span
+        style={{
+          opacity: 1,
+          position: "relative",
+          display: "inline-block",
+          marginRight: "0.26em",
+          padding: couleurSurlignage ? "0.02em 0.18em" : 0,
+          borderRadius: 6,
+        }}
+      >
+        {couleurSurlignage && (
+          <span
+            aria-hidden="true"
+            style={{
+              position: "absolute",
+              inset: "0.06em -0.04em",
+              background: couleurSurlignage,
+              borderRadius: 6,
+              zIndex: -1,
+            }}
+          />
+        )}
+        <span className={hasLightHighlight ? "text-ink" : undefined}>{mot}</span>
+      </span>
+    );
+  }
 
   return (
     <motion.span
@@ -148,16 +186,17 @@ interface PhraseScrollProps {
 }
 
 export default function PhraseScroll({
-  texte = "Here, we don't just take photos, we craft visual identities that captivate your audience and turn your products into objects of desire.",
-  surlignes1 = "visual identities",
+  texte = "Custom fursuits built straight from your character reference sheet.",
+  surlignes1 = "Custom fursuits",
   couleur1 = "#DCE8F5",
-  surlignes2 = "objects of desire",
-  couleur2 = "#FFF0A6",
+  surlignes2 = "character reference sheet",
+  couleur2 = "#FCEEA3",
   alignement = "left",
   couleurTexte,
   tailleMax = 52,
 }: PhraseScrollProps) {
   const ref = useRef<HTMLDivElement>(null);
+  const { isReducedMotion } = useDeviceTier();
   const { scrollYProgress } = useScroll({
     target: ref,
     offset: ["start 0.82", "end 0.42"],
@@ -199,6 +238,7 @@ export default function PhraseScroll({
             progress={scrollYProgress}
             couleurSurlignage={c}
             couleurTexte={couleurTexte}
+            reducedMotion={isReducedMotion}
           />
         );
       })}

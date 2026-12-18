@@ -111,63 +111,116 @@
 }
 
 @layer base {
-  /* Layer 1: Primitive Design Tokens */
+  /* Layer 1: Primitive Design Tokens unified with OKLCH Sticker Sheet */
   :root {
     --font-dm-sans: "Quicksand";
     --font-space-mono: "Space Mono";
     --font-display: "Coiny";
 
-    --primitive-cream-rgb: 245 248 252;
-    --primitive-butter-rgb: 255 240 166;
-    --primitive-taupe-rgb: 220 232 245;
-    --primitive-espresso-rgb: 30 53 87;
-    --primitive-ink-rgb: 17 22 34;
-    --primitive-night-rgb: 11 15 23;
-    --primitive-night-surface-rgb: 20 27 40;
-    --primitive-night-elevated-rgb: 26 36 54;
-    --primitive-night-hover-rgb: 35 48 71;
-    --primitive-coral-rgb: 255 180 162;
+    --primitive-cream-rgb: 247 243 233;
+    --primitive-butter-rgb: 255 237 166;
+    --primitive-taupe-rgb: 240 234 220;
+    --primitive-espresso-rgb: 198 0 60;
+    --primitive-ink-rgb: 31 19 11;
+    --primitive-night-rgb: 17 14 8;
+    --primitive-night-surface-rgb: 26 23 16;
+    --primitive-night-elevated-rgb: 36 32 24;
+    --primitive-night-hover-rgb: 48 43 33;
+    --primitive-coral-rgb: 250 115 129;
+
+    /* Style #4 Sticker Sheet OKLCH semantic tokens (Light default) */
+    color-scheme: light dark;
+    --body-weight: 500;
+    --sticker-paper: oklch(96.5% 0.014 88);
+    --sticker-paper-2: oklch(93.8% 0.02 86);
+    --sticker-paper-3: oklch(99.2% 0.006 88);
+    --sticker-white: oklch(99.2% 0.006 88);
+    --sticker-ink: oklch(20% 0.024 55);
+    --sticker-ink-2: oklch(30% 0.022 58);
+    --sticker-muted: oklch(44% 0.02 62);
+    --sticker-rule: oklch(84% 0.022 84);
+    --sticker-edge: oklch(20% 0.024 55);
+    --sticker-shadow: oklch(20% 0.024 55);
+    --sticker-butter: oklch(94.5% 0.092 95);
+    --sticker-sky: oklch(90% 0.038 242);
+    --sticker-coral-soft: oklch(91% 0.055 18);
+    --sticker-slot: oklch(92% 0.04 20);
+    --sticker-accent: oklch(52% 0.215 16);
+    --sticker-accent-deep: oklch(45% 0.205 16);
+    --sticker-accent-ink: oklch(99.2% 0.006 88);
+    --sticker-focus: oklch(48% 0.21 16);
+    --sticker-footer-bg: oklch(20% 0.024 55);
+    --sticker-footer-ink: oklch(93.8% 0.02 86);
+    --sticker-footer-title: oklch(99.2% 0.006 88);
+    --sticker-footer-rule: oklch(44% 0.02 62);
+    --sticker-footer-hover: oklch(94.5% 0.092 95);
+    --sticker-footer-ink-80: rgb(240 234 220 / 0.8);
+    --sticker-footer-ink-80: color-mix(in oklch, var(--sticker-footer-ink) 80%, transparent);
+    --sticker-paper-2-70: rgb(240 234 220 / 0.7);
+    --sticker-paper-2-70: color-mix(in oklch, var(--sticker-paper-2) 70%, transparent);
+    --sticker-edge-60: rgb(31 19 11 / 0.6);
+    --sticker-edge-60: color-mix(in oklch, var(--sticker-edge) 60%, transparent);
 
     --studio-ease: cubic-bezier(0.22, 1, 0.36, 1);
-    --studio-curtain-ease: cubic-bezier(0.65, 0, 0.35, 1);
 
     /* Layer 2: Semantic Surface & Text Tokens (Light default) */
     --color-canvas: var(--primitive-cream-rgb);
-    --color-surface: var(--primitive-cream-rgb);
+    --color-surface: 254 252 248;
     --color-surface-alt: var(--primitive-taupe-rgb);
     --color-surface-hover: var(--primitive-taupe-rgb);
     --color-fg: var(--primitive-ink-rgb);
-    --color-fg-muted: 71 84 106;
     --color-accent: var(--primitive-espresso-rgb);
     --color-hairline: var(--primitive-ink-rgb);
-    --studio-hairline-alpha: 0.11;
-    --studio-hairline-strong-alpha: 0.2;
-    --studio-grid-rgb: 17 22 34;
-    --studio-grid-alpha: 0.045;
-    --studio-curtain-rim: rgba(255, 240, 166, 0.52);
-    --studio-curtain-glow: rgba(255, 180, 162, 0.18);
+    --studio-hairline-alpha: 0.22;
+    --studio-hairline-strong-alpha: 0.42;
+    --studio-grid-rgb: 31 19 11;
+    --studio-grid-alpha: 0.035;
+    --studio-curtain-rim: rgba(255, 237, 166, 0.45);
+    --studio-curtain-glow: rgba(250, 115, 129, 0.14);
   }
 
   :root[data-theme="light"],
   .theme-butter-card {
+    --sticker-paper: oklch(96.5% 0.014 88);
+    --sticker-paper-2: oklch(93.8% 0.02 86);
+    --sticker-paper-3: oklch(99.2% 0.006 88);
+    --sticker-ink: oklch(20% 0.024 55);
+    --sticker-ink-2: oklch(30% 0.022 58);
+    --sticker-muted: oklch(44% 0.02 62);
+    --sticker-rule: oklch(84% 0.022 84);
+    --sticker-edge: oklch(20% 0.024 55);
+    --sticker-shadow: oklch(20% 0.024 55);
+    --sticker-butter: oklch(94.5% 0.092 95);
+    --sticker-accent: oklch(52% 0.215 16);
+    --sticker-accent-deep: oklch(45% 0.205 16);
+    --sticker-accent-ink: oklch(99.2% 0.006 88);
+    --sticker-focus: oklch(48% 0.21 16);
+    --sticker-paper-2-70: rgb(240 234 220 / 0.7);
+    --sticker-paper-2-70: color-mix(in oklch, var(--sticker-paper-2) 70%, transparent);
+    --sticker-edge-60: rgb(31 19 11 / 0.6);
+    --sticker-edge-60: color-mix(in oklch, var(--sticker-edge) 60%, transparent);
+
     --color-canvas: var(--primitive-cream-rgb);
-    --color-surface: var(--primitive-cream-rgb);
+    --color-surface: 254 252 248;
     --color-surface-alt: var(--primitive-taupe-rgb);
     --color-surface-hover: var(--primitive-taupe-rgb);
     --color-fg: var(--primitive-ink-rgb);
-    --color-fg-muted: 71 84 106;
     --color-accent: var(--primitive-espresso-rgb);
     --color-hairline: var(--primitive-ink-rgb);
-    --studio-hairline-alpha: 0.11;
-    --studio-hairline-strong-alpha: 0.2;
-    --studio-grid-rgb: 17 22 34;
-    --studio-grid-alpha: 0.045;
+    --studio-hairline-alpha: 0.22;
+    --studio-hairline-strong-alpha: 0.42;
+    --studio-grid-rgb: 31 19 11;
+    --studio-grid-alpha: 0.035;
+  }
+
+  :root[data-theme="light"] {
+    color-scheme: light;
   }
 
   html {
     scroll-behavior: smooth;
-    background-color: #f5f8fc;
-    color: #111622;
+    background-color: var(--sticker-paper);
+    color: var(--sticker-ink);
     overflow-x: clip;
   }
 
@@ -194,40 +247,99 @@
 
   body {
     font-family: var(--font-dm-sans), "Quicksand", sans-serif;
-    background-color: #f5f8fc;
-    color: #111622;
+    font-weight: var(--body-weight);
+    background-color: var(--sticker-paper);
+    color: var(--sticker-ink);
     overflow-x: clip;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
   html[data-theme="dark"] {
+    color-scheme: dark;
+    --body-weight: 450;
+    --sticker-paper: oklch(16.5% 0.012 84);
+    --sticker-paper-2: oklch(20.5% 0.014 84);
+    --sticker-paper-3: oklch(24.5% 0.015 84);
+    --sticker-white: oklch(95.5% 0.008 88);
+    --sticker-ink: oklch(95.2% 0.012 88);
+    --sticker-ink-2: oklch(84% 0.015 86);
+    --sticker-muted: oklch(72% 0.018 82);
+    --sticker-rule: oklch(34% 0.018 82);
+    --sticker-edge: oklch(60% 0.018 84);
+    --sticker-shadow: oklch(9% 0.01 80);
+    --sticker-butter: oklch(22.5% 0.032 95);
+    --sticker-sky: oklch(23.5% 0.036 242);
+    --sticker-coral-soft: oklch(24% 0.044 18);
+    --sticker-slot: oklch(21% 0.02 20);
+    --sticker-accent: oklch(72% 0.165 16);
+    --sticker-accent-deep: oklch(66% 0.165 16);
+    --sticker-accent-ink: oklch(15% 0.018 55);
+    --sticker-focus: oklch(76% 0.15 16);
+    --sticker-footer-bg: oklch(12.5% 0.011 80);
+    --sticker-footer-ink: oklch(86% 0.014 86);
+    --sticker-footer-title: oklch(95.2% 0.012 88);
+    --sticker-footer-rule: oklch(34% 0.018 82);
+    --sticker-footer-hover: oklch(84% 0.11 95);
+    --sticker-footer-ink-80: rgb(212 206 194 / 0.8);
+    --sticker-footer-ink-80: color-mix(in oklch, var(--sticker-footer-ink) 80%, transparent);
+    --sticker-paper-2-70: rgb(26 23 16 / 0.7);
+    --sticker-paper-2-70: color-mix(in oklch, var(--sticker-paper-2) 70%, transparent);
+    --sticker-edge-60: rgb(140 130 115 / 0.6);
+    --sticker-edge-60: color-mix(in oklch, var(--sticker-edge) 60%, transparent);
+
     --color-canvas: var(--primitive-night-rgb);
     --color-surface: var(--primitive-night-surface-rgb);
     --color-surface-alt: var(--primitive-night-elevated-rgb);
     --color-surface-hover: var(--primitive-night-hover-rgb);
-    --color-fg: var(--primitive-cream-rgb);
-    --color-fg-muted: 186 198 219;
-    --color-accent: var(--primitive-butter-rgb);
-    --color-hairline: var(--primitive-cream-rgb);
-    --studio-hairline-alpha: 0.14;
-    --studio-hairline-strong-alpha: 0.24;
-    --studio-grid-rgb: 245 248 252;
-    --studio-grid-alpha: 0.04;
-    --studio-curtain-rim: rgba(255, 240, 166, 0.58);
-    --studio-curtain-glow: rgba(255, 180, 162, 0.22);
-    background-color: #0b0f17;
-    color: #f5f8fc;
+    --color-fg: 242 239 230;
+    --color-accent: var(--primitive-coral-rgb);
+    --color-hairline: 242 239 230;
+    --studio-hairline-alpha: 0.2;
+    --studio-hairline-strong-alpha: 0.36;
+    --studio-grid-rgb: 242 239 230;
+    --studio-grid-alpha: 0.032;
+    --studio-curtain-rim: rgba(255, 237, 166, 0.36);
+    --studio-curtain-glow: rgba(250, 115, 129, 0.14);
+    background-color: var(--sticker-paper);
+    color: var(--sticker-ink);
+  }
+
+  /* Keep .theme-butter-card high-contrast dark ink on warm butter even under dark theme */
+  html[data-theme="dark"] .theme-butter-card {
+    --sticker-paper: oklch(96.5% 0.014 88);
+    --sticker-paper-2: oklch(93.8% 0.02 86);
+    --sticker-paper-3: oklch(99.2% 0.006 88);
+    --sticker-ink: oklch(20% 0.024 55);
+    --sticker-ink-2: oklch(30% 0.022 58);
+    --sticker-muted: oklch(44% 0.02 62);
+    --sticker-rule: oklch(84% 0.022 84);
+    --sticker-edge: oklch(20% 0.024 55);
+    --sticker-shadow: oklch(9% 0.01 80);
+    --sticker-butter: oklch(94.5% 0.092 95);
+    --sticker-accent: oklch(52% 0.215 16);
+    --sticker-accent-deep: oklch(45% 0.205 16);
+    --sticker-accent-ink: oklch(99.2% 0.006 88);
+    --sticker-focus: oklch(48% 0.21 16);
+    --color-canvas: var(--primitive-cream-rgb);
+    --color-surface: 254 252 248;
+    --color-surface-alt: var(--primitive-taupe-rgb);
+    --color-surface-hover: var(--primitive-taupe-rgb);
+    --color-fg: var(--primitive-ink-rgb);
+    --color-accent: var(--primitive-espresso-rgb);
+    --color-hairline: var(--primitive-ink-rgb);
+    color: var(--sticker-ink);
   }
 
   html[data-theme="dark"] body {
-    background-color: #0b0f17;
-    color: #f5f8fc;
+    background-color: var(--sticker-paper);
+    color: var(--sticker-ink);
   }
 }
 
 @layer components {
   /* Layer 3: Component & Editorial Pattern Tokens */
+  /* Coiny ships a single 400 weight; enforce crisp rendering with zero faux-bold synthesis */
   :where(.font-display) {
     font-family: var(--font-display), "Coiny", sans-serif;
     font-weight: 400;
@@ -251,19 +363,6 @@
   html[data-lang="vi"] .text-studio-hero {
     font-size: clamp(2rem, 4.8vw, 4.5rem);
     line-height: 1.24;
-    letter-spacing: 0em;
-    padding-block: 0.08em;
-  }
-
-  .text-studio-section {
-    font-size: clamp(1.75rem, 3.9vw, 3.5rem);
-    line-height: 1.12;
-    letter-spacing: -0.01em;
-  }
-
-  html[data-lang="vi"] .text-studio-section {
-    font-size: clamp(1.6rem, 3.5vw, 3.125rem);
-    line-height: 1.26;
     letter-spacing: 0em;
     padding-block: 0.08em;
   }
@@ -318,7 +417,7 @@
 
   .studio-curtain-grid-unmasked {
     background-image:
-      linear-gradient(180deg, rgba(20, 35, 59, 0.45) 0%, transparent 10%, transparent 88%, #0b0f17 100%),
+      linear-gradient(180deg, rgba(17, 14, 8, 0.45) 0%, transparent 10%, transparent 88%, #110e08 100%),
       linear-gradient(rgb(var(--studio-grid-rgb) / var(--studio-grid-alpha)) 1px, transparent 1px),
       linear-gradient(90deg, rgb(var(--studio-grid-rgb) / var(--studio-grid-alpha)) 1px, transparent 1px);
     background-size: 100% 100%, 56px 56px, 56px 56px;
@@ -335,32 +434,13 @@
     mask-image: linear-gradient(to bottom, transparent, #000 16%, #000 84%, transparent);
   }
 
-  .studio-grain {
-    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.45 0 0 0 0 0.5 0 0 0 0 0.58 0 0 0 -1.55 0.92'/></filter><rect width='100%' height='100%' filter='url(%23g)'/></svg>");
-    opacity: 0.22;
-    pointer-events: none;
-  }
-
   .studio-curtain-arch {
     position: relative;
+    border-top: 2px solid var(--sticker-edge);
     border-top-left-radius: clamp(32px, 4.5vw, 68px);
     border-top-right-radius: clamp(32px, 4.5vw, 68px);
-    background:
-      radial-gradient(62% 32% at 50% 5%, var(--studio-curtain-glow), transparent 72%),
-      radial-gradient(48% 28% at 50% 56%, rgba(30, 53, 87, 0.44), transparent 76%),
-      linear-gradient(180deg, #1e3557 0%, #14233b 28%, #111622 62%, #0b0f17 100%);
-    box-shadow: inset 0 1.5px 0 var(--studio-curtain-rim);
-  }
-
-  .studio-curtain-arch::before {
-    content: "";
-    position: absolute;
-    inset: 0 0 auto 0;
-    height: 160px;
-    border-top-left-radius: inherit;
-    border-top-right-radius: inherit;
-    box-shadow: 0 -26px 84px -22px rgba(30, 53, 87, 0.48);
-    pointer-events: none;
+    background: var(--sticker-footer-bg);
+    color: var(--sticker-footer-title);
   }
 
   .section-shell {
@@ -369,6 +449,83 @@
 
   .focus-ring {
     @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-cream dark:focus-visible:ring-butter dark:focus-visible:ring-offset-night butter:focus-visible:ring-ink butter:focus-visible:ring-offset-butter;
+  }
+
+  /* Style #4 Sticker Sheet & Vinyl utilities */
+  .sticker-diecut {
+    border: 5px solid var(--sticker-white);
+    box-shadow: 0 0 0 2px var(--sticker-shadow), 6px 6px 0 var(--sticker-shadow);
+  }
+
+  .sticker-diecut-sm {
+    border: 4px solid var(--sticker-white);
+    box-shadow: 0 0 0 2px var(--sticker-shadow), 4px 4px 0 var(--sticker-shadow);
+  }
+
+  .sticker-plate {
+    border: 2px solid var(--sticker-edge);
+    box-shadow: 4px 4px 0 var(--sticker-shadow);
+  }
+
+  .sticker-pill {
+    border: 2px solid var(--sticker-edge);
+    box-shadow: 3px 3px 0 var(--sticker-shadow);
+  }
+
+  .sticker-photo-frame {
+    border: 2px solid var(--sticker-edge);
+    background-color: var(--sticker-slot);
+  }
+
+  .sticker-band-warm {
+    background-color: var(--sticker-butter);
+    color: var(--sticker-ink);
+  }
+
+  .sticker-band-paper {
+    background-color: var(--sticker-paper);
+    color: var(--sticker-ink);
+  }
+
+  .sticker-band-paper-2 {
+    background-color: var(--sticker-paper-2);
+    color: var(--sticker-ink);
+  }
+
+  .sticker-surface-card {
+    background-color: var(--sticker-paper-3);
+    color: var(--sticker-ink);
+  }
+
+  .sticker-surface-sky {
+    background-color: var(--sticker-sky);
+    color: var(--sticker-ink);
+  }
+
+  .sticker-surface-coral {
+    background-color: var(--sticker-coral-soft);
+    color: var(--sticker-ink);
+  }
+
+  .sticker-dashed-t {
+    border-top: 2px dashed var(--sticker-rule);
+  }
+
+  .sticker-dashed-b {
+    border-bottom: 2px dashed var(--sticker-rule);
+  }
+
+  .sticker-dashed-y {
+    border-top: 2px dashed var(--sticker-rule);
+    border-bottom: 2px dashed var(--sticker-rule);
+  }
+
+  /* Suppress toggle slide transition until after client theme hydration frame */
+  .u021.u021-boot,
+  .u021.u021-boot *,
+  .u021.u021-boot *::before,
+  .u021.u021-boot *::after {
+    transition: none !important;
   }
 }
 
@@ -381,13 +538,6 @@
     -ms-overflow-style: none;
     scrollbar-width: none;
   }
-}
-
-/* Coiny ships a single 400 weight; enforce crisp rendering with zero faux-bold synthesis */
-.font-display {
-  font-weight: 400;
-  font-synthesis: none;
-  font-synthesis-weight: none;
 }
 
 #contact input,
@@ -408,11 +558,11 @@ html[data-theme="dark"] #contact textarea {
 #contact textarea:-webkit-autofill:hover,
 #contact textarea:-webkit-autofill:focus,
 #contact textarea:-webkit-autofill:active {
-  -webkit-text-fill-color: #1d1a4a !important;
-  -webkit-box-shadow: 0 0 0 1000px #ffffff inset !important;
-  box-shadow: 0 0 0 1000px #ffffff inset !important;
-  background-color: #ffffff !important;
-  caret-color: #1d1a4a !important;
+  -webkit-text-fill-color: #1f130b !important;
+  -webkit-box-shadow: 0 0 0 1000px #fefcf8 inset !important;
+  box-shadow: 0 0 0 1000px #fefcf8 inset !important;
+  background-color: #fefcf8 !important;
+  caret-color: #1f130b !important;
   transition: background-color 9999s ease-in-out 0s, color 9999s ease-in-out 0s !important;
 }
 
@@ -422,11 +572,11 @@ html[data-theme="dark"] #contact textarea {
 #contact textarea:autofill,
 #contact textarea:autofill:hover,
 #contact textarea:autofill:focus {
-  -webkit-text-fill-color: #1d1a4a !important;
-  background-color: #ffffff !important;
-  color: #1d1a4a !important;
-  box-shadow: 0 0 0 1000px #ffffff inset !important;
-  caret-color: #1d1a4a !important;
+  -webkit-text-fill-color: #1f130b !important;
+  background-color: #fefcf8 !important;
+  color: #1f130b !important;
+  box-shadow: 0 0 0 1000px #fefcf8 inset !important;
+  caret-color: #1f130b !important;
 }
 
 html[data-theme="dark"] #contact input:-webkit-autofill,
@@ -437,11 +587,11 @@ html[data-theme="dark"] #contact textarea:-webkit-autofill,
 html[data-theme="dark"] #contact textarea:-webkit-autofill:hover,
 html[data-theme="dark"] #contact textarea:-webkit-autofill:focus,
 html[data-theme="dark"] #contact textarea:-webkit-autofill:active {
-  -webkit-text-fill-color: #f5f8fc !important;
-  -webkit-box-shadow: 0 0 0 1000px #161433 inset !important;
-  box-shadow: 0 0 0 1000px #161433 inset !important;
-  background-color: #161433 !important;
-  caret-color: #f5f8fc !important;
+  -webkit-text-fill-color: #f2efe6 !important;
+  -webkit-box-shadow: 0 0 0 1000px #1a1710 inset !important;
+  box-shadow: 0 0 0 1000px #1a1710 inset !important;
+  background-color: #1a1710 !important;
+  caret-color: #f2efe6 !important;
   transition: background-color 9999s ease-in-out 0s, color 9999s ease-in-out 0s !important;
 }
 
@@ -451,11 +601,11 @@ html[data-theme="dark"] #contact input:autofill:focus,
 html[data-theme="dark"] #contact textarea:autofill,
 html[data-theme="dark"] #contact textarea:autofill:hover,
 html[data-theme="dark"] #contact textarea:autofill:focus {
-  -webkit-text-fill-color: #f5f8fc !important;
-  background-color: #161433 !important;
-  color: #f5f8fc !important;
-  box-shadow: 0 0 0 1000px #161433 inset !important;
-  caret-color: #f5f8fc !important;
+  -webkit-text-fill-color: #f2efe6 !important;
+  background-color: #1a1710 !important;
+  color: #f2efe6 !important;
+  box-shadow: 0 0 0 1000px #1a1710 inset !important;
+  caret-color: #f2efe6 !important;
 }
 
 @media (prefers-reduced-motion: reduce) {

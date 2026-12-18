@@ -1,26 +1,30 @@
 /* Lucian UX/UI Prompt #209 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#209 */
 .u209 {
-  --u209-ink: #1d1a4a;
-  --u209-muted: #8580b0;
-  --u209-accent: #5a4fd8;
-  --u209-accent-ring: rgba(184, 179, 255, 0.45);
-  --u209-accent-ring-typing: rgba(184, 179, 255, 0.62);
-  --u209-bg: #ffffff;
-  --u209-bg-hover: #ffffff;
-  --u209-bg-focus: #ffffff;
-  --u209-border: #1d1a4a;
-  --u209-divider: rgba(29, 26, 74, 0.18);
-  --u209-dd-bg: #ffffff;
-  --u209-dd-shadow: 0 0 0 2.5px #1d1a4a, 6px 7px 0 #b8b3ff;
-  --u209-sr-bg: rgba(184, 179, 255, 0.16);
-  --u209-op-hover: rgba(184, 179, 255, 0.28);
+  --u209-ink: var(--sticker-ink, #1f130b);
+  --u209-muted: var(--sticker-muted, #5b5047);
+  --u209-accent: var(--sticker-accent, #c6003c);
+  --u209-accent-ring: rgba(198, 0, 60, 0.22);
+  --u209-accent-ring: color-mix(in oklch, var(--u209-accent) 22%, transparent);
+  --u209-accent-ring-typing: rgba(198, 0, 60, 0.34);
+  --u209-accent-ring-typing: color-mix(in oklch, var(--u209-accent) 34%, transparent);
+  --u209-bg: var(--sticker-paper, #f7f3e9);
+  --u209-bg-hover: var(--sticker-paper-3, #fefcf8);
+  --u209-bg-focus: var(--sticker-paper-3, #fefcf8);
+  --u209-border: var(--sticker-edge, #1f130b);
+  --u209-divider: rgba(31, 19, 11, 0.2);
+  --u209-divider: color-mix(in oklch, var(--u209-border) 22%, transparent);
+  --u209-dd-bg: var(--sticker-paper-3, #fefcf8);
+  --u209-dd-shadow: 0 0 0 2px var(--sticker-edge, #1f130b), 5px 5px 0 var(--sticker-shadow, #1f130b);
+  --u209-sr-bg: var(--sticker-paper-2, #f0eadc);
+  --u209-op-hover: rgba(255, 237, 166, 0.55);
+  --u209-op-hover: color-mix(in oklch, var(--sticker-butter, #ffeda6) 58%, transparent);
   --u209-ok: #059669;
   --u209-ok-ring: rgba(5, 150, 105, 0.16);
   --u209-ok-ring-typing: rgba(5, 150, 105, 0.24);
   --u209-bad: #d97706;
   --u209-bad-ring: rgba(217, 119, 6, 0.18);
   --u209-hint: #b45309;
-  --u209-frame-shadow: 5px 6px 0 #b8b3ff;
+  --u209-frame-shadow: 4px 4px 0 var(--sticker-shadow, #1f130b);
   color-scheme: light;
   position: relative;
   width: 100%;
@@ -29,27 +33,31 @@
 }
 
 html[data-theme="dark"] .u209 {
-  --u209-ink: #f5f8fc;
-  --u209-muted: #9e98cc;
-  --u209-accent: #ff5fa8;
-  --u209-accent-ring: rgba(255, 95, 168, 0.24);
-  --u209-accent-ring-typing: rgba(255, 95, 168, 0.34);
-  --u209-bg: #161433;
-  --u209-bg-hover: #1d1a4a;
-  --u209-bg-focus: #1d1a4a;
-  --u209-border: #b8b3ff;
-  --u209-divider: rgba(184, 179, 255, 0.25);
-  --u209-dd-bg: #1d1a4a;
-  --u209-dd-shadow: 0 0 0 2.5px #b8b3ff, 6px 7px 0 #5a4fd8;
-  --u209-sr-bg: rgba(184, 179, 255, 0.14);
-  --u209-op-hover: rgba(184, 179, 255, 0.22);
+  --u209-ink: var(--sticker-ink, #f2efe6);
+  --u209-muted: var(--sticker-muted, #aba294);
+  --u209-accent: var(--sticker-accent, #fa7381);
+  --u209-accent-ring: rgba(250, 115, 129, 0.24);
+  --u209-accent-ring: color-mix(in oklch, var(--u209-accent) 24%, transparent);
+  --u209-accent-ring-typing: rgba(250, 115, 129, 0.34);
+  --u209-accent-ring-typing: color-mix(in oklch, var(--u209-accent) 34%, transparent);
+  --u209-bg: var(--sticker-paper-2, #1a1710);
+  --u209-bg-hover: var(--sticker-paper-3, #242018);
+  --u209-bg-focus: var(--sticker-paper-3, #242018);
+  --u209-border: var(--sticker-edge, #8c8273);
+  --u209-divider: rgba(140, 130, 115, 0.32);
+  --u209-divider: color-mix(in oklch, var(--u209-border) 32%, transparent);
+  --u209-dd-bg: var(--sticker-paper-3, #242018);
+  --u209-dd-shadow: 0 0 0 2px var(--sticker-edge, #8c8273), 5px 5px 0 var(--sticker-shadow, #090806);
+  --u209-sr-bg: var(--sticker-paper-2, #1a1710);
+  --u209-op-hover: rgba(250, 115, 129, 0.18);
+  --u209-op-hover: color-mix(in oklch, var(--u209-accent) 18%, transparent);
   --u209-ok: #10b981;
   --u209-ok-ring: rgba(16, 185, 129, 0.18);
   --u209-ok-ring-typing: rgba(16, 185, 129, 0.26);
   --u209-bad: #f59e0b;
   --u209-bad-ring: rgba(245, 158, 11, 0.2);
   --u209-hint: #fbbf24;
-  --u209-frame-shadow: 5px 6px 0 #5a4fd8;
+  --u209-frame-shadow: 4px 4px 0 var(--sticker-shadow, #090806);
   color-scheme: dark;
 }
 

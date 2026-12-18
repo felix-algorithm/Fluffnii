@@ -1,7 +1,7 @@
 import type React from "react";
+import { INTRO_SEEN_KEY } from "@/lib/motionTokens";
 
 const PENDING_SECTION_KEY = "fluffnii-scroll-target";
-const INTRO_SEEN_KEY = "fluffnii-intro-seen";
 export const CAT_ROUTE_START_EVENT = "fluffnii:route-start";
 
 export interface RouterLike {
@@ -30,11 +30,38 @@ export function clearUrlHash() {
   if (typeof window === "undefined") return;
   if (window.location.hash) {
     window.history.replaceState(
-      null,
+      window.history.state,
       "",
       `${window.location.pathname}${window.location.search}`
     );
   }
+}
+
+export function stripUrlQueryParam(name: string) {
+  if (typeof window === "undefined" || !window.location.search) return;
+  try {
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has(name)) return;
+    url.searchParams.delete(name);
+    const search = url.searchParams.toString();
+    const nextUrl = `${url.pathname}${search ? `?${search}` : ""}${url.hash}`;
+    window.history.replaceState(window.history.state, "", nextUrl);
+  } catch {
+    // Ignore malformed URLs in restricted environments.
+  }
+}
+
+export function scrollCurrentPageToTop(reducedMotion?: boolean) {
+  if (typeof window === "undefined") return;
+  const reduced =
+    reducedMotion ??
+    window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ??
+    false;
+  window.scrollTo({
+    top: 0,
+    behavior: reduced ? "auto" : "smooth",
+  });
+  clearUrlHash();
 }
 
 export function scrollToSection(sectionId: string, immediate = false) {
@@ -55,7 +82,7 @@ export function scrollToSection(sectionId: string, immediate = false) {
   clearUrlHash();
 }
 
-export function setPendingSection(sectionId: string) {
+function setPendingSection(sectionId: string) {
   if (typeof window === "undefined") return;
   try {
     window.sessionStorage.setItem(PENDING_SECTION_KEY, sectionId);

@@ -24,19 +24,35 @@ let mochiBus: GainNode | null = null;
 let mochiFilter: BiquadFilterNode | null = null;
 let masterGain: GainNode | null = null;
 let noiseBuf: AudioBuffer | null = null;
+let shutterBuf1: AudioBuffer | null = null;
+let shutterBuf2: AudioBuffer | null = null;
+let shutterSampleRate = 0;
 let enabledCache: boolean | null = null;
 let listenersInitialized = false;
+let activationAttached = false;
+let gestureHandler: (() => void) | null = null;
+let resumePromise: Promise<void> | null = null;
+
+const ACTIVATION_EVENTS = [
+  "pointerdown",
+  "keydown",
+  "touchstart",
+  "click",
+] as const;
 
 const listeners = new Set<(enabled: boolean) => void>();
 const lastPlayed: Partial<Record<SakugaSoundKind, number>> = Object.create(null);
 const hoverTimestamps: number[] = [];
 
+function parseStoredFlag(raw: string | null): boolean {
+  if (raw === "false" || raw === "0" || raw === "off") return false;
+  return true;
+}
+
 function readStoredEnabled(): boolean {
   if (typeof window === "undefined") return true;
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (raw === "false" || raw === "0") return false;
-    return true;
+    return parseStoredFlag(window.localStorage.getItem(STORAGE_KEY));
   } catch {
     return true;
   }
@@ -61,6 +77,28 @@ function notifySubscribers(enabled: boolean): void {
   });
 }
 
+function resetAudioGraph(): void {
+  ctx = null;
+  mochiBus = null;
+  mochiFilter = null;
+  masterGain = null;
+  noiseBuf = null;
+  shutterBuf1 = null;
+  shutterBuf2 = null;
+  shutterSampleRate = 0;
+  resumePromise = null;
+}
+
+function removeActivationListeners(): void {
+  if (typeof window === "undefined" || !activationAttached || !gestureHandler) {
+    return;
+  }
+  for (const eventName of ACTIVATION_EVENTS) {
+    window.removeEventListener(eventName, gestureHandler, { capture: true });
+  }
+  activationAttached = false;
+}
+
 function ensureAudioCtx(): AudioContext | null {
   if (typeof window === "undefined") return null;
   const win = window as Window & {
@@ -69,9 +107,18 @@ function ensureAudioCtx(): AudioContext | null {
   const AudioCtor = window.AudioContext ?? win.webkitAudioContext;
   if (!AudioCtor) return null;
 
+  if (ctx && ctx.state === "closed") {
+    resetAudioGraph();
+  }
+
   if (!ctx) {
     try {
       ctx = new AudioCtor();
+      ctx.addEventListener?.("statechange", () => {
+        if (ctx && ctx.state === "running") {
+          removeActivationListeners();
+        }
+      });
     } catch {
       return null;
     }
@@ -115,7 +162,46 @@ function ensureAudioCtx(): AudioContext | null {
     }
   }
 
+  if (ctx.state === "running") {
+    removeActivationListeners();
+  }
+
   return ctx;
+}
+
+function playSilentUnlockPulse(c: AudioContext): void {
+  try {
+    const buf = c.createBuffer(1, 1, c.sampleRate);
+    const src = c.createBufferSource();
+    src.buffer = buf;
+    src.connect(c.destination);
+    src.start(0);
+  } catch {
+    // Ignore unlock pulse errors when hardware audio is restricted.
+  }
+}
+
+function resumeAudioCtx(c: AudioContext, withPulse = false): Promise<boolean> {
+  if (c.state === "running") {
+    removeActivationListeners();
+    return Promise.resolve(true);
+  }
+  if (c.state === "closed") return Promise.resolve(false);
+  if (withPulse) {
+    playSilentUnlockPulse(c);
+  }
+  if (!resumePromise) {
+    resumePromise = c
+      .resume()
+      .catch(() => {})
+      .finally(() => {
+        resumePromise = null;
+        if ((c.state as AudioContextState) === "running") {
+          removeActivationListeners();
+        }
+      });
+  }
+  return resumePromise.then(() => (c.state as AudioContextState) === "running");
 }
 
 function ensureBrowserListeners(): void {
@@ -124,25 +210,39 @@ function ensureBrowserListeners(): void {
   }
   listenersInitialized = true;
 
-  const onFirstGesture = () => {
+  gestureHandler = () => {
+    if (ctx && ctx.state === "running") {
+      removeActivationListeners();
+      return;
+    }
     if (!isSakugaAudioEnabled()) return;
     const caps = getDeviceCapabilities();
     if (caps.isReducedMotion || caps.tier === "reduced-motion") return;
     unlockSakugaAudio();
   };
 
-  document.addEventListener("pointerdown", onFirstGesture, {
-    capture: true,
-    passive: true,
-  });
-  document.addEventListener("keydown", onFirstGesture, {
-    capture: true,
-    passive: true,
+  if (!(ctx && ctx.state === "running")) {
+    activationAttached = true;
+    for (const eventName of ACTIVATION_EVENTS) {
+      window.addEventListener(eventName, gestureHandler, {
+        capture: true,
+        passive: true,
+      });
+    }
+  }
+
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && ctx && ctx.state === "suspended" && isSakugaAudioEnabled()) {
+      const caps = getDeviceCapabilities();
+      if (!caps.isReducedMotion && caps.tier !== "reduced-motion") {
+        void resumeAudioCtx(ctx, false);
+      }
+    }
   });
 
   window.addEventListener("storage", (event) => {
     if (event.key !== STORAGE_KEY) return;
-    const next = event.newValue === "false" || event.newValue === "0" ? false : true;
+    const next = parseStoredFlag(event.newValue);
     if (enabledCache !== next) {
       enabledCache = next;
       notifySubscribers(next);
@@ -164,8 +264,7 @@ export function isSakugaAudioEnabled(): boolean {
   return enabledCache;
 }
 
-/** Persists Mochi Felt UI audio enabled state and notifies active subscribers. */
-export function setSakugaAudioEnabled(enabled: boolean): void {
+function setSakugaAudioEnabled(enabled: boolean): void {
   if (typeof window === "undefined") return;
   ensureBrowserListeners();
   const next = Boolean(enabled);
@@ -204,8 +303,12 @@ export function unlockSakugaAudio(): void {
   ensureBrowserListeners();
   const c = ensureAudioCtx();
   if (!c) return;
+  if (c.state === "running") {
+    removeActivationListeners();
+    return;
+  }
   if (c.state === "suspended") {
-    void c.resume().catch(() => {});
+    void resumeAudioCtx(c, true);
   }
 }
 
@@ -385,6 +488,78 @@ function scheduleMochiSound(
   }
 }
 
+function buildShutterBuffer(c: AudioContext, dur: number): AudioBuffer {
+  const bufferSize = Math.max(1, Math.floor(c.sampleRate * dur));
+  const buffer = c.createBuffer(1, bufferSize, c.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < bufferSize; i += 1) {
+    const env = Math.pow(1 - i / bufferSize, 2.4);
+    data[i] = (Math.random() * 2 - 1) * env;
+  }
+  return buffer;
+}
+
+function ensureShutterBuffers(c: AudioContext): [AudioBuffer, AudioBuffer] {
+  if (!shutterBuf1 || !shutterBuf2 || shutterSampleRate !== c.sampleRate) {
+    shutterSampleRate = c.sampleRate;
+    shutterBuf1 = buildShutterBuffer(c, 0.028);
+    shutterBuf2 = buildShutterBuffer(c, 0.04);
+  }
+  return [shutterBuf1, shutterBuf2];
+}
+
+function scheduleShutterClick(c: AudioContext): void {
+  const now = c.currentTime;
+  const [buf1, buf2] = ensureShutterBuffers(c);
+
+  const fireBurst = (buf: AudioBuffer, t: number, freq: number, dur: number, gainPeak: number) => {
+    const noise = c.createBufferSource();
+    noise.buffer = buf;
+
+    const filter = c.createBiquadFilter();
+    filter.type = "bandpass";
+    filter.frequency.value = freq;
+    filter.Q.value = 1.8;
+
+    const gain = c.createGain();
+    gain.gain.setValueAtTime(gainPeak, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+
+    noise.connect(filter);
+    filter.connect(gain);
+    gain.connect(c.destination);
+    noise.start(t);
+    noise.stop(t + dur);
+  };
+
+  fireBurst(buf1, now, 1800, 0.028, 0.35);
+  fireBurst(buf2, now + 0.055, 1200, 0.04, 0.28);
+}
+
+/** Plays a two-stage mechanical camera shutter click using the shared Web Audio context. */
+export function playShutterClick(): void {
+  if (typeof window === "undefined") return;
+  ensureBrowserListeners();
+  if (!isSakugaAudioEnabled()) return;
+
+  const caps = getDeviceCapabilities();
+  if (caps.isReducedMotion || caps.tier === "reduced-motion") return;
+
+  const c = ensureAudioCtx();
+  if (!c) return;
+
+  if (c.state !== "running") {
+    void resumeAudioCtx(c, true).then((running) => {
+      if (running && isSakugaAudioEnabled()) {
+        scheduleShutterClick(c);
+      }
+    });
+    return;
+  }
+
+  scheduleShutterClick(c);
+}
+
 /** Plays a cozy, low-fatigue Mochi Felt UI sound with autoplay, cooldown, hover anti-noise, and device-tier guards. */
 export function playSakugaSound(
   kind: SakugaSoundKind,
@@ -405,7 +580,7 @@ export function playSakugaSound(
   const prevMs = lastPlayed[kind];
   if (prevMs !== undefined && nowMs - prevMs < gapMs) return;
 
-  // Never allocate or resume AudioContext on hover before a user gesture unlocks audio.
+  // Never allocate AudioContext or pink-noise buffers on hover before user activation.
   if (isHover) {
     if (!ctx || ctx.state !== "running" || !mochiBus) return;
     lastPlayed[kind] = nowMs;
@@ -420,15 +595,12 @@ export function playSakugaSound(
 
   lastPlayed[kind] = nowMs;
   const scale = computeHoverScale(false);
-  if (c.state === "suspended") {
-    void c
-      .resume()
-      .then(() => {
-        if (c.state === "running" && mochiBus) {
-          scheduleMochiSound(c, mochiBus, kind, scale);
-        }
-      })
-      .catch(() => {});
+  if (c.state !== "running") {
+    void resumeAudioCtx(c, true).then((running) => {
+      if (running && mochiBus && isSakugaAudioEnabled()) {
+        scheduleMochiSound(c, mochiBus, kind, scale);
+      }
+    });
     return;
   }
 

@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { ChevronUp, Compass } from "lucide-react";
 import type { Lang } from "@/components/LanguageProvider";
 import { useSmoothScroll } from "@/lib/smoothScroll";
+import { getChaptersForLang } from "@/lib/motionTokens";
 import { scrollToSection } from "@/lib/sectionScroll";
 import { cn } from "@/lib/cn";
 
@@ -18,38 +19,12 @@ export interface ChapterRailProps {
   chapters?: ChapterItem[];
 }
 
-const DEFAULT_CHAPTERS: Record<Lang, ChapterItem[]> = {
-  en: [
-    { id: "top", num: "00", label: "Intro" },
-    { id: "studio", num: "01", label: "Workshop" },
-    { id: "pour-qui", num: "02", label: "Species" },
-    { id: "pourquoi", num: "03", label: "Craft" },
-    { id: "methode", num: "04", label: "Method" },
-    { id: "projets", num: "05", label: "Projects" },
-    { id: "galerie", num: "06", label: "Gallery" },
-    { id: "offres", num: "07", label: "Tiers" },
-    { id: "deroule", num: "08", label: "Process" },
-    { id: "faq", num: "09", label: "FAQ" },
-    { id: "contact", num: "10", label: "Quote" },
-  ],
-  vi: [
-    { id: "top", num: "00", label: "Mở đầu" },
-    { id: "studio", num: "01", label: "Về xưởng" },
-    { id: "pour-qui", num: "02", label: "Loài OC" },
-    { id: "pourquoi", num: "03", label: "Chi tiết" },
-    { id: "methode", num: "04", label: "3 Bước" },
-    { id: "projets", num: "05", label: "Dự án" },
-    { id: "galerie", num: "06", label: "Thư viện" },
-    { id: "offres", num: "07", label: "Hạng mục" },
-    { id: "deroule", num: "08", label: "Quy trình" },
-    { id: "faq", num: "09", label: "FAQ" },
-    { id: "contact", num: "10", label: "Báo giá" },
-  ],
-};
+const CHAPTER_DRAWER_ID = "chapter-rail-drawer";
 
 export default function ChapterRail({ lang, chapters }: ChapterRailProps) {
   const items = useMemo(
-    () => (chapters && chapters.length > 0 ? chapters : DEFAULT_CHAPTERS[lang]),
+    () =>
+      chapters && chapters.length > 0 ? chapters : getChaptersForLang(lang),
     [chapters, lang]
   );
 
@@ -167,7 +142,7 @@ export default function ChapterRail({ lang, chapters }: ChapterRailProps) {
         aria-label={lang === "vi" ? "Mục lục trang" : "Page chapters"}
         className="hidden xl:flex fixed right-4 2xl:right-6 top-1/2 -translate-y-1/2 z-40 flex-col items-end pointer-events-none"
       >
-        <div className="pointer-events-auto flex flex-col items-center gap-1 rounded-full border studio-hairline-strong bg-cream/80 dark:bg-night-surface/85 backdrop-blur-md px-2 py-3 shadow-card">
+        <div className="pointer-events-auto flex flex-col items-center gap-1 rounded-full border-2 border-[var(--sticker-edge)] bg-[var(--sticker-paper-3)] px-2 py-3 shadow-[3px_3px_0_var(--sticker-shadow)]">
           {items.map((item) => {
             const isActive = item.id === activeItem.id;
             return (
@@ -177,15 +152,15 @@ export default function ChapterRail({ lang, chapters }: ChapterRailProps) {
                 onClick={() => navigateTo(item.id)}
                 aria-current={isActive ? "location" : undefined}
                 aria-label={`${item.num} ${item.label}`}
-                className="group relative flex items-center justify-center w-7 h-6 rounded-full cursor-pointer focus-ring"
+                className="group relative flex items-center justify-center w-8 h-7 rounded-full cursor-pointer focus-ring"
               >
                 <span
                   className={cn(
                     "pointer-events-none absolute right-full mr-3 px-2.5 py-1 rounded-full border text-[10px] font-mono uppercase tracking-eyebrow whitespace-nowrap transition-all duration-200 shadow-card",
                     "opacity-0 translate-x-1.5 group-hover:opacity-100 group-hover:translate-x-0 group-focus-visible:opacity-100 group-focus-visible:translate-x-0",
                     isActive
-                      ? "theme-butter-card bg-butter text-ink border-ink/20"
-                      : "bg-cream/95 dark:bg-night-elevated text-fg studio-hairline-strong"
+                      ? "bg-[var(--sticker-butter)] text-[var(--sticker-ink)] border-[var(--sticker-edge)]"
+                      : "bg-[var(--sticker-paper-3)] text-[var(--sticker-ink)] border-[var(--sticker-edge)]"
                   )}
                 >
                   {item.num} · {item.label}
@@ -193,10 +168,10 @@ export default function ChapterRail({ lang, chapters }: ChapterRailProps) {
 
                 <span
                   className={cn(
-                    "font-mono text-[9px] tabular-nums leading-none transition-all duration-200",
+                    "font-mono text-[10px] tabular-nums leading-none transition-all duration-200",
                     isActive
-                      ? "font-bold text-espresso dark:text-butter scale-110"
-                      : "text-fg/45 group-hover:text-fg"
+                      ? "font-bold text-[var(--sticker-accent)] scale-110"
+                      : "text-[var(--sticker-muted)] group-hover:text-[var(--sticker-ink)]"
                   )}
                 >
                   {item.num}
@@ -207,7 +182,7 @@ export default function ChapterRail({ lang, chapters }: ChapterRailProps) {
                   className={cn(
                     "absolute right-0.5 w-1 h-1 rounded-full transition-opacity",
                     isActive
-                      ? "opacity-100 bg-espresso dark:bg-butter"
+                      ? "opacity-100 bg-[var(--sticker-accent)]"
                       : "opacity-0"
                   )}
                 />
@@ -223,9 +198,10 @@ export default function ChapterRail({ lang, chapters }: ChapterRailProps) {
       >
         {drawerOpen && (
           <div
+            id={CHAPTER_DRAWER_ID}
             role="dialog"
             aria-label={lang === "vi" ? "Chọn phần trang" : "Jump to chapter"}
-            className="w-[240px] max-h-[55svh] overflow-y-auto rounded-card border studio-hairline-strong bg-cream/95 dark:bg-night-surface/95 backdrop-blur-xl p-2 shadow-modal flex flex-col gap-1"
+            className="w-[248px] max-h-[55svh] overflow-y-auto rounded-card border-2 border-[var(--sticker-edge)] bg-[var(--sticker-paper-3)] p-2 shadow-[4px_4px_0_var(--sticker-shadow)] flex flex-col gap-1"
           >
             {items.map((item) => {
               const isActive = item.id === activeItem.id;
@@ -236,14 +212,14 @@ export default function ChapterRail({ lang, chapters }: ChapterRailProps) {
                   onClick={() => navigateTo(item.id)}
                   aria-current={isActive ? "location" : undefined}
                   className={cn(
-                    "w-full flex items-center justify-between gap-3 px-3 py-2 rounded-xl text-left transition-colors cursor-pointer focus-ring",
+                    "w-full min-h-[44px] flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl text-left transition-colors cursor-pointer focus-ring",
                     isActive
-                      ? "theme-butter-card bg-butter text-ink font-semibold"
-                      : "text-fg/85 font-medium hover:bg-surface-alt"
+                      ? "bg-[var(--sticker-butter)] text-[var(--sticker-ink)] font-semibold"
+                      : "text-[var(--sticker-ink)] font-medium hover:bg-[var(--sticker-paper-2)]"
                   )}
                 >
                   <span className="font-sans text-sm truncate">{item.label}</span>
-                  <span className="font-mono text-[10px] uppercase tracking-eyebrow opacity-75 shrink-0">
+                  <span className="font-mono text-[10px] uppercase tracking-eyebrow text-[var(--sticker-muted)] shrink-0">
                     {item.num}
                   </span>
                 </button>
@@ -256,20 +232,24 @@ export default function ChapterRail({ lang, chapters }: ChapterRailProps) {
           type="button"
           onClick={() => setDrawerOpen((prev) => !prev)}
           aria-expanded={drawerOpen}
+          aria-controls={CHAPTER_DRAWER_ID}
           aria-label={
             lang === "vi"
               ? `Phần hiện tại: ${activeItem.num} ${activeItem.label}. Mở mục lục`
               : `Current chapter: ${activeItem.num} ${activeItem.label}. Toggle chapters`
           }
-          className="inline-flex items-center gap-2.5 rounded-full border studio-hairline-strong bg-cream/90 dark:bg-night-surface/90 backdrop-blur-xl px-3.5 py-2 shadow-float text-fg cursor-pointer focus-ring"
+          className="inline-flex items-center gap-2.5 min-h-[44px] rounded-full border-2 border-[var(--sticker-edge)] bg-[var(--sticker-paper-3)] px-4 py-2.5 shadow-[3px_3px_0_var(--sticker-shadow)] text-[var(--sticker-ink)] cursor-pointer focus-ring"
         >
-          <Compass className="w-3.5 h-3.5 text-espresso dark:text-butter shrink-0" aria-hidden="true" />
+          <Compass
+            className="w-4 h-4 text-[var(--sticker-accent)] shrink-0"
+            aria-hidden="true"
+          />
           <span className="font-mono text-[11px] uppercase tracking-eyebrow whitespace-nowrap">
             {activeItem.num} · {activeItem.label}
           </span>
           <ChevronUp
             className={cn(
-              "w-3.5 h-3.5 opacity-70 transition-transform duration-200",
+              "w-4 h-4 text-[var(--sticker-muted)] transition-transform duration-200",
               drawerOpen ? "rotate-180" : "rotate-0"
             )}
             aria-hidden="true"

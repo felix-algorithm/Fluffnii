@@ -17,7 +17,7 @@ export interface BoutonProps {
   variant?: "primary" | "secondary" | "light";
   showArrow?: boolean;
   className?: string;
-  onClick?: (e: React.MouseEvent<HTMLAnchorElement>) => void;
+  onClick?(e: React.MouseEvent<HTMLAnchorElement | HTMLButtonElement>): void;
   type?: "button" | "submit";
   fullWidth?: boolean;
 }
@@ -36,11 +36,11 @@ export default function Bouton({
   const router = useRouter();
   const variantClasses = {
     primary:
-      "bg-ink text-cream border-ink hover:bg-espresso hover:border-espresso focus-visible:ring-ink focus-visible:ring-offset-cream dark:bg-cream dark:text-ink dark:border-cream dark:hover:bg-butter dark:hover:border-butter dark:hover:text-ink dark:focus-visible:ring-butter dark:focus-visible:ring-offset-night butter:bg-ink butter:text-cream butter:border-ink butter:hover:bg-espresso butter:hover:border-espresso butter:hover:text-cream butter:focus-visible:ring-ink butter:focus-visible:ring-offset-butter",
+      "border-0 bg-[var(--sticker-accent)] text-[var(--sticker-accent-ink)] hover:bg-[var(--sticker-accent-deep)] shadow-[0_0_0_4px_var(--sticker-white),0_0_0_6px_var(--sticker-shadow),6px_6px_0_var(--sticker-shadow)] active:shadow-[0_0_0_4px_var(--sticker-white),0_0_0_6px_var(--sticker-shadow),2px_2px_0_var(--sticker-shadow)] focus-visible:ring-[var(--sticker-focus)] focus-visible:ring-offset-[var(--sticker-paper)]",
     secondary:
-      "bg-transparent text-ink border-ink hover:bg-ink hover:text-cream focus-visible:ring-ink focus-visible:ring-offset-cream dark:text-cream dark:border-cream dark:hover:bg-cream dark:hover:text-ink dark:focus-visible:ring-butter dark:focus-visible:ring-offset-night butter:border-ink butter:text-ink butter:hover:bg-ink butter:hover:text-cream butter:focus-visible:ring-ink butter:focus-visible:ring-offset-butter",
+      "border-2 border-[var(--sticker-edge)] bg-transparent text-[var(--sticker-ink)] shadow-[4px_4px_0_var(--sticker-shadow)] hover:bg-[var(--sticker-paper-3)] active:shadow-[2px_2px_0_var(--sticker-shadow)] focus-visible:ring-[var(--sticker-focus)] focus-visible:ring-offset-[var(--sticker-paper)]",
     light:
-      "bg-cream text-ink border-cream hover:bg-butter hover:border-butter hover:text-ink focus-visible:ring-butter focus-visible:ring-offset-ink",
+      "border-2 border-[var(--sticker-edge)] dark:border-[#1d1712] bg-[var(--sticker-paper-3)] dark:bg-[var(--sticker-white)] text-[var(--sticker-ink)] dark:text-[#1d1712] shadow-[4px_4px_0_var(--sticker-shadow)] hover:bg-[var(--sticker-butter)] dark:hover:bg-[#fff0a6] active:shadow-[2px_2px_0_var(--sticker-shadow)] focus-visible:ring-[var(--sticker-focus)] focus-visible:ring-offset-[var(--sticker-footer-bg)]",
   }[variant];
 
   const content = (
@@ -63,7 +63,7 @@ export default function Bouton({
   );
 
   const baseClass = cn(
-    "group inline-flex items-center justify-center gap-3 px-6 py-[17px] rounded-full border-[1.5px] transition-colors duration-500 ease-studio cursor-pointer no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2",
+    "group inline-flex items-center justify-center gap-3 px-6 py-[16px] rounded-full transition-[background-color,box-shadow,color] duration-300 ease-studio cursor-pointer no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2",
     fullWidth ? "w-full" : "w-fit",
     variantClasses,
     className
@@ -88,7 +88,7 @@ export default function Bouton({
     if (sectionId) {
       return (
         <Link
-          href="/"
+          href={href}
           className={baseClass}
           onClick={(e) => {
             onClick?.(e);
@@ -112,11 +112,7 @@ export default function Bouton({
   return (
     <button
       type={type}
-      onClick={
-        onClick
-          ? (e) => onClick(e as unknown as React.MouseEvent<HTMLAnchorElement>)
-          : undefined
-      }
+      onClick={onClick}
       className={baseClass}
     >
       {content}

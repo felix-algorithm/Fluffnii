@@ -1,7 +1,14 @@
 /* Lucian UX/UI Prompt #209 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#209 */
 "use client";
 
-import React, { forwardRef, useEffect, useMemo, useRef, useState } from "react";
+import React, {
+  forwardRef,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import type { Lang } from "./LanguageProvider";
 import { fireSakugaInputDelete, fireSakugaInputFocus } from "@/lib/sakuga";
 import "./lucian-209.css";
@@ -288,6 +295,9 @@ export interface CountryPhoneFieldProps {
   lang: Lang;
   name?: string;
   label: string;
+  id?: string;
+  hintId?: string;
+  "aria-describedby"?: string;
 }
 
 export function CountryPhoneField209({
@@ -296,7 +306,16 @@ export function CountryPhoneField209({
   lang,
   name = "phone",
   label,
+  id,
+  hintId,
+  "aria-describedby": ariaDescribedBy,
 }: CountryPhoneFieldProps) {
+  const autoHintId = useId();
+  const resolvedHintId = hintId || autoHintId;
+  const describedBy =
+    Array.from(new Set([ariaDescribedBy, resolvedHintId].filter(Boolean))).join(
+      " "
+    ) || undefined;
   const [countryIndex, setCountryIndex] = useState(
     () => parseExternalPhone(value).countryIndex
   );
@@ -495,6 +514,7 @@ export function CountryPhoneField209({
 
         <input
           ref={inputRef}
+          id={id}
           type="tel"
           name={name}
           inputMode="numeric"
@@ -511,13 +531,14 @@ export function CountryPhoneField209({
           placeholder={country.placeholder}
           aria-label={label}
           aria-invalid={isBad}
+          aria-describedby={describedBy}
           className="u209-in u209-in--phone"
         />
 
         <CheckIcon209 />
       </div>
 
-      <div className="u209-ht" aria-live="polite">
+      <div id={resolvedHintId} className="u209-ht" aria-live="polite">
         {isBad ? hintText : ""}
       </div>
 
@@ -579,6 +600,7 @@ export interface LucianContactInputProps
   isValid: boolean;
   isInvalid: boolean;
   hint?: string;
+  hintId?: string;
   forceShowError?: boolean;
 }
 
@@ -592,14 +614,22 @@ export const LucianContactInput = forwardRef<
     isValid,
     isInvalid,
     hint = "",
+    hintId,
     forceShowError = false,
     onFocus,
     onBlur,
     className = "",
+    "aria-describedby": ariaDescribedBy,
     ...rest
   },
   ref
 ) {
+  const autoHintId = useId();
+  const resolvedHintId = hintId || autoHintId;
+  const describedBy =
+    Array.from(new Set([ariaDescribedBy, resolvedHintId].filter(Boolean))).join(
+      " "
+    ) || undefined;
   const [blurred, setBlurred] = useState(false);
   const { typing, triggerTyping } = useTypingPulse();
 
@@ -652,12 +682,13 @@ export const LucianContactInput = forwardRef<
             onBlur?.(e);
           }}
           aria-invalid={showBad}
+          aria-describedby={describedBy}
           className="u209-in"
           {...rest}
         />
         <CheckIcon209 />
       </div>
-      <div className="u209-ht" aria-live="polite">
+      <div id={resolvedHintId} className="u209-ht" aria-live="polite">
         {showBad ? hint : ""}
       </div>
     </div>
@@ -671,6 +702,7 @@ export interface LucianContactTextareaProps
   isValid: boolean;
   isInvalid: boolean;
   hint?: string;
+  hintId?: string;
   forceShowError?: boolean;
 }
 
@@ -684,14 +716,22 @@ export const LucianContactTextarea = forwardRef<
     isValid,
     isInvalid,
     hint = "",
+    hintId,
     forceShowError = false,
     onFocus,
     onBlur,
     className = "",
+    "aria-describedby": ariaDescribedBy,
     ...rest
   },
   ref
 ) {
+  const autoHintId = useId();
+  const resolvedHintId = hintId || autoHintId;
+  const describedBy =
+    Array.from(new Set([ariaDescribedBy, resolvedHintId].filter(Boolean))).join(
+      " "
+    ) || undefined;
   const [blurred, setBlurred] = useState(false);
   const { typing, triggerTyping } = useTypingPulse();
 
@@ -744,12 +784,13 @@ export const LucianContactTextarea = forwardRef<
             onBlur?.(e);
           }}
           aria-invalid={showBad}
+          aria-describedby={describedBy}
           className="u209-in u209-in--area"
           {...rest}
         />
         <CheckIcon209 />
       </div>
-      <div className="u209-ht" aria-live="polite">
+      <div id={resolvedHintId} className="u209-ht" aria-live="polite">
         {showBad ? hint : ""}
       </div>
     </div>

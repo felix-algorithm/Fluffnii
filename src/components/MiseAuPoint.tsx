@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState, startTransition } from "react";
+import React, { useEffect, useMemo, useRef, useState, startTransition } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import {
   motion,
@@ -13,18 +13,20 @@ import {
 } from "framer-motion";
 import { playShutterSound } from "./Obturateur";
 import { useLang } from "./LanguageProvider";
+import { useDeviceTier } from "@/lib/deviceTier";
+import { EASE } from "@/lib/motionTokens";
 import {
   extractHomeSection,
   isModifiedClick,
   navigateToHomeSection,
 } from "@/lib/sectionScroll";
 
-const EASE = [0.22, 1, 0.36, 1] as const;
 const BEURRE = "#fff0a6";
 
 const HOLD = 500;
 const ZONE = 0.035;
 const MARKS = ["0.3 m", "0.5", "0.8", "1.2", "2", "5", "∞"];
+const ARIA_THROTTLE_MS = 60;
 
 interface FocusHoldLoopProps {
   onTick: (delta: number) => void;
@@ -61,8 +63,10 @@ export default function MiseAuPoint({
   const { lang } = useLang();
   const pathname = usePathname();
   const router = useRouter();
+  const { isReducedMotion, tier } = useDeviceTier();
+  const isLow = tier === "low";
   const linkSection = extractHomeSection(link);
-  const resolvedHref = linkSection ? "/" : link;
+
   const activeLabel =
     label ?? (lang === "vi" ? "Thử thách · đến lượt bạn" : "Bonus · your turn to play");
   const activeTitle =
@@ -80,6 +84,7 @@ export default function MiseAuPoint({
   const activeButton = button ?? (lang === "vi" ? "Liên hệ" : "Contact");
 
   const ref = useRef<HTMLDivElement>(null);
+  const sliderRef = useRef<HTMLDivElement>(null);
   const target = useRef(0.63);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
 
@@ -89,18 +94,6 @@ export default function MiseAuPoint({
 
   const [inView, setInView] = useState(false);
   const [tabVisible, setTabVisible] = useState(true);
-  const [reducedMotion, setReducedMotion] = useState(false);
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const mq = window.matchMedia?.("(prefers-reduced-motion: reduce)");
-    if (mq) {
-      setReducedMotion(mq.matches);
-      const onChange = (e: MediaQueryListEvent) => setReducedMotion(e.matches);
-      mq.addEventListener?.("change", onChange);
-      return () => mq.removeEventListener?.("change", onChange);
-    }
-  }, []);
 
   useEffect(() => {
     if (typeof document === "undefined") return;
@@ -142,12 +135,22 @@ export default function MiseAuPoint({
   const [sharp, setSharp] = useState(false);
   const [inZone, setInZone] = useState(false);
   const [flash, setFlash] = useState(0);
-  const [focusPercent, setFocusPercent] = useState(4);
   const lastMove = useRef(0);
+  const lastAriaPctRef = useRef(4);
+  const lastAriaTimeRef = useRef(0);
+
+  const syncAriaNow = (v: number, force = false) => {
+    const pct = Math.round(v * 100);
+    if (pct === lastAriaPctRef.current) return;
+    const now = performance.now();
+    if (!force && now - lastAriaTimeRef.current < ARIA_THROTTLE_MS) return;
+    lastAriaPctRef.current = pct;
+    lastAriaTimeRef.current = now;
+    sliderRef.current?.setAttribute("aria-valuenow", String(pct));
+  };
 
   useMotionValueEvent(focus, "change", (v) => {
-    const pct = Math.round(v * 100);
-    if (pct !== focusPercent) setFocusPercent(pct);
+    syncAriaNow(v, false);
   });
 
   useMotionValueEvent(smooth, "change", (f) => {
@@ -205,6 +208,7 @@ export default function MiseAuPoint({
     e.preventDefault();
     lastMove.current = performance.now();
     focus.set(next);
+    syncAriaNow(next, true);
   };
 
   const replay = () => {
@@ -217,7 +221,39 @@ export default function MiseAuPoint({
     setSharp(false);
     setInZone(false);
     focus.set(0.04);
+    syncAriaNow(0.04, true);
   };
+
+  const tickMarks = useMemo(
+    () =>
+      Array.from({ length: 61 }, (_, i) => (
+        <div
+          key={i}
+          style={{
+            flex: 1,
+            minWidth: 0,
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            gap: 4,
+          }}
+        >
+          <span
+            className={
+              i % 10 === 0
+                ? "w-[1.5px] h-3.5 bg-cream opacity-100"
+                : "w-[1.5px] h-[7px] bg-cream opacity-50"
+            }
+          />
+          {i % 10 === 0 && (
+            <span className="font-mono text-[10px] whitespace-nowrap leading-none">
+              {MARKS[i / 10]}
+            </span>
+          )}
+        </div>
+      )),
+    []
+  );
 
   return (
     <div
@@ -257,7 +293,7 @@ export default function MiseAuPoint({
         style={{
           position: "absolute",
           inset: 0,
-          scale: reducedMotion ? 1 : scale,
+          scale: isReducedMotion || isLow ? 1 : scale,
         }}
       >
         <img
@@ -285,26 +321,29 @@ export default function MiseAuPoint({
             inset: 0,
             opacity: sharp ? 0 : blurOpacity,
             pointerEvents: "none",
+            backgroundColor: isLow ? "rgba(26, 23, 16, 0.45)" : undefined,
           }}
         >
-          <img
-            src={image}
-            alt=""
-            aria-hidden="true"
-            loading="lazy"
-            decoding="async"
-            width={1024}
-            height={576}
-            style={{
-              width: "100%",
-              height: "100%",
-              objectFit: "cover",
-              objectPosition: "center",
-              filter: "blur(18px)",
-              transform: "scale(1.08)",
-              pointerEvents: "none",
-            }}
-          />
+          {!isLow && (
+            <img
+              src={image}
+              alt=""
+              aria-hidden="true"
+              loading="lazy"
+              decoding="async"
+              width={1024}
+              height={576}
+              style={{
+                width: "100%",
+                height: "100%",
+                objectFit: "cover",
+                objectPosition: "center",
+                filter: "blur(18px)",
+                transform: "scale(1.08)",
+                pointerEvents: "none",
+              }}
+            />
+          )}
         </motion.div>
       </motion.div>
 
@@ -314,7 +353,7 @@ export default function MiseAuPoint({
           position: "absolute",
           inset: 0,
           background:
-            "linear-gradient(180deg, rgba(17,22,34,0.42) 0%, rgba(17,22,34,0.34) 50%, rgba(17,22,34,0.38) 100%)",
+            "linear-gradient(180deg, rgba(26,23,16,0.42) 0%, rgba(26,23,16,0.34) 50%, rgba(26,23,16,0.38) 100%)",
           pointerEvents: "none",
         }}
       />
@@ -339,7 +378,7 @@ export default function MiseAuPoint({
       <motion.div
         aria-hidden="true"
         animate={{
-          borderColor: sharp || inZone ? BEURRE : "rgba(245,248,252,0.8)",
+          borderColor: sharp || inZone ? BEURRE : "rgba(247,243,233,0.8)",
           scale: sharp ? 0.8 : inZone ? 0.9 : 1,
         }}
         transition={{ duration: 0.4 }}
@@ -360,7 +399,7 @@ export default function MiseAuPoint({
       <div
         className="absolute left-6 right-6 sm:left-16 sm:right-16 top-24 lg:top-28 flex justify-between items-center gap-3 flex-wrap pointer-events-none font-mono text-xs tracking-eyebrow uppercase"
         style={{
-          textShadow: "0 2px 12px rgba(17,22,34,0.5)",
+          textShadow: "0 2px 12px rgba(26,23,16,0.5)",
         }}
       >
         <span>[{activeLabel}]</span>
@@ -398,7 +437,7 @@ export default function MiseAuPoint({
           gap: 20,
           textAlign: "center",
           padding: "0 32px",
-          textShadow: "0 2px 18px rgba(17,22,34,0.45)",
+          textShadow: "0 2px 18px rgba(26,23,16,0.45)",
           pointerEvents: "none",
         }}
       >
@@ -406,10 +445,10 @@ export default function MiseAuPoint({
           {!sharp ? (
             <motion.div
               key="jeu"
-              initial={{ opacity: 0, y: reducedMotion ? 0 : 20 }}
+              initial={{ opacity: 0, y: isReducedMotion ? 0 : 20 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: reducedMotion ? 0 : -20 }}
-              transition={{ duration: reducedMotion ? 0.15 : 0.5, ease: EASE }}
+              exit={{ opacity: 0, y: isReducedMotion ? 0 : -20 }}
+              transition={{ duration: isReducedMotion ? 0.15 : 0.5, ease: EASE }}
               style={{
                 display: "flex",
                 flexDirection: "column",
@@ -433,7 +472,7 @@ export default function MiseAuPoint({
                   width: 220,
                   height: 3,
                   borderRadius: 3,
-                  background: "rgba(245,248,252,0.25)",
+                  background: "rgba(247,243,233,0.25)",
                   overflow: "hidden",
                   opacity: inZone ? 1 : 0,
                   transition: "opacity 0.3s",
@@ -450,12 +489,12 @@ export default function MiseAuPoint({
           ) : (
             <motion.div
               key="gagne"
-              initial={{ opacity: 0, y: reducedMotion ? 0 : 20 }}
+              initial={{ opacity: 0, y: isReducedMotion ? 0 : 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{
-                duration: reducedMotion ? 0.15 : 0.6,
+                duration: isReducedMotion ? 0.15 : 0.6,
                 ease: EASE,
-                delay: reducedMotion ? 0 : 0.35,
+                delay: isReducedMotion ? 0 : 0.35,
               }}
               style={{
                 display: "flex",
@@ -480,7 +519,7 @@ export default function MiseAuPoint({
                 }}
               >
                 <motion.a
-                  href={resolvedHref}
+                  href={link}
                   onClick={(e) => {
                     if (linkSection && !isModifiedClick(e)) {
                       e.preventDefault();
@@ -538,6 +577,7 @@ export default function MiseAuPoint({
       </div>
 
       <div
+        ref={sliderRef}
         role="slider"
         tabIndex={0}
         aria-label={
@@ -545,7 +585,7 @@ export default function MiseAuPoint({
         }
         aria-valuemin={0}
         aria-valuemax={100}
-        aria-valuenow={focusPercent}
+        aria-valuenow={4}
         onKeyDown={handleSliderKeyDown}
         onPointerDown={(e) => {
           e.currentTarget.setPointerCapture(e.pointerId);
@@ -565,9 +605,9 @@ export default function MiseAuPoint({
           transform: "translateX(-50%)",
           height: 54,
           borderRadius: 99,
-          background: "rgba(17,22,34,0.52)",
-          backdropFilter: "blur(10px)",
-          WebkitBackdropFilter: "blur(10px)",
+          background: isLow ? "rgba(26,23,16,0.86)" : "rgba(26,23,16,0.62)",
+          backdropFilter: isLow ? undefined : "blur(10px)",
+          WebkitBackdropFilter: isLow ? undefined : "blur(10px)",
           overflow: "hidden",
           cursor: "grab",
           touchAction: "none",
@@ -586,32 +626,7 @@ export default function MiseAuPoint({
             alignItems: "center",
           }}
         >
-          {Array.from({ length: 61 }, (_, i) => (
-            <div
-              key={i}
-              style={{
-                flex: 1,
-                minWidth: 0,
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "center",
-                gap: 4,
-              }}
-            >
-              <span
-                className={
-                  i % 10 === 0
-                    ? "w-[1.5px] h-3.5 bg-cream opacity-100"
-                    : "w-[1.5px] h-[7px] bg-cream opacity-50"
-                }
-              />
-              {i % 10 === 0 && (
-                <span className="font-mono text-[10px] whitespace-nowrap leading-none">
-                  {MARKS[i / 10]}
-                </span>
-              )}
-            </div>
-          ))}
+          {tickMarks}
         </motion.div>
         <span
           aria-hidden="true"
@@ -619,7 +634,7 @@ export default function MiseAuPoint({
         />
       </div>
 
-      {!reducedMotion && (
+      {!isReducedMotion && (
         <AnimatePresence>
           {flash > 0 && sharp && (
             <motion.div

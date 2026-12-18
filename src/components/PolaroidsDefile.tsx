@@ -2,7 +2,10 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
+import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
 import { useLang } from "./LanguageProvider";
+import { useDeviceTier } from "@/lib/deviceTier";
+import { EASE, INTRO_SEEN_KEY } from "@/lib/motionTokens";
 
 export interface PolaroidSlide {
   src: string;
@@ -10,7 +13,7 @@ export interface PolaroidSlide {
   alt?: string;
 }
 
-export type PolaroidMode = "pile" | "bande" | "diagonale";
+export type PolaroidMode = "pile";
 
 export interface PolaroidsDefileProps {
   slides?: PolaroidSlide[];
@@ -20,10 +23,9 @@ export interface PolaroidsDefileProps {
   speed?: number;
   className?: string;
   style?: React.CSSProperties;
+  onCardFlip?: (manual: boolean) => void;
 }
 
-const EASE = [0.22, 1, 0.36, 1] as const;
-const ROT = [-4, 3, -2, 5, -3, 2, -5, 4] as const;
 const num = (i: number) => `(${String(i + 1).padStart(3, "0")})`;
 
 const HERO_POLAROIDS: PolaroidSlide[] = [
@@ -36,9 +38,7 @@ interface PolaroidCardProps {
   cap: string;
   alt: string;
   width: number | string;
-  rotate?: number;
   priority?: boolean;
-  style?: React.CSSProperties;
 }
 
 function Polaroid({
@@ -46,18 +46,12 @@ function Polaroid({
   cap,
   alt,
   width,
-  rotate = 0,
   priority = false,
-  style,
 }: PolaroidCardProps) {
   return (
     <div
-      className="flex-none bg-white pt-2 px-2 pb-[30px] rounded-[3px] relative shadow-[0_20px_34px_-18px_rgba(30,53,87,0.48),0_2px_4px_rgba(30,53,87,0.12)]"
-      style={{
-        width,
-        transform: rotate ? `rotate(${rotate}deg)` : undefined,
-        ...style,
-      }}
+      className="flex-none bg-white pt-2 px-2 pb-[30px] rounded-[3px] relative border border-[var(--sticker-edge)] shadow-[0_20px_34px_-18px_rgba(31,19,11,0.42),0_2px_4px_rgba(31,19,11,0.12)]"
+      style={{ width }}
     >
       <div className="w-full aspect-square bg-taupe rounded-[2px] overflow-hidden">
         <img
@@ -136,7 +130,7 @@ function usePreload(imgs: PolaroidSlide[], need = 2, timeout = 6000): boolean {
   return ready;
 }
 
-function useStart(delay: number): boolean {
+function useStart(delay: number, reducedMotion: boolean): boolean {
   const [started, setStarted] = useState(false);
 
   useEffect(() => {
@@ -144,11 +138,9 @@ function useStart(delay: number): boolean {
 
     const win = window as Window & { __gioiaClic?: boolean };
     const hasHash = Boolean(window.location.hash);
-    const reduced =
-      window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ?? false;
     let seen = false;
     try {
-      seen = window.sessionStorage.getItem("fluffnii-intro-seen") === "1";
+      seen = window.sessionStorage.getItem(INTRO_SEEN_KEY) === "1";
     } catch {
       seen = false;
     }
@@ -156,7 +148,7 @@ function useStart(delay: number): boolean {
     const introRunning = win.__gioiaClic === false;
     if (
       delay <= 0 ||
-      (!introRunning && (hasHash || reduced || seen || win.__gioiaClic === true))
+      (!introRunning && (hasHash || reducedMotion || seen || win.__gioiaClic === true))
     ) {
       setStarted(true);
       return;
@@ -190,25 +182,9 @@ function useStart(delay: number): boolean {
       window.removeEventListener("gioia:clic", onClic);
       if (timerId !== undefined) window.clearTimeout(timerId);
     };
-  }, [delay]);
+  }, [delay, reducedMotion]);
 
   return started;
-}
-
-function useReducedMotionPref(): boolean {
-  const [reduced, setReduced] = useState(false);
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const mq = window.matchMedia?.("(prefers-reduced-motion: reduce)");
-    if (!mq) return;
-    setReduced(mq.matches);
-    const onChange = (e: MediaQueryListEvent) => setReduced(e.matches);
-    mq.addEventListener?.("change", onChange);
-    return () => mq.removeEventListener?.("change", onChange);
-  }, []);
-
-  return reduced;
 }
 
 function useActive(ref: React.RefObject<HTMLElement | null>): boolean {
@@ -239,11 +215,12 @@ function useActive(ref: React.RefObject<HTMLElement | null>): boolean {
   return inView && tabVisible;
 }
 
-interface ModeProps {
+interface PileProps {
   imgs: PolaroidSlide[];
   started: boolean;
   speed: number;
   reducedMotion: boolean;
+  onCardFlip?: (manual: boolean) => void;
 }
 
 interface PileItem {
@@ -251,25 +228,38 @@ interface PileItem {
   slideIdx: number;
 }
 
-function Pile({ imgs, started, speed, reducedMotion }: ModeProps) {
+const CONTROL_BTN_CLASS =
+  "inline-flex items-center justify-center w-9 h-9 rounded-full text-[var(--sticker-ink)] hover:bg-[var(--sticker-butter)] transition-colors cursor-pointer focus-ring";
+
+function Pile({ imgs, started, speed, reducedMotion, onCardFlip }: PileProps) {
   const { lang } = useLang();
   const containerRef = useRef<HTMLDivElement>(null);
   const active = useActive(containerRef);
   const [stack, setStack] = useState<PileItem[]>([{ uid: 0, slideIdx: 0 }]);
+  const [paused, setPaused] = useState(reducedMotion);
+  const [lastWasManual, setLastWasManual] = useState(false);
   const uidRef = useRef(0);
-  const autoStepsRef = useRef(0);
   const prefetchedRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
+    if (reducedMotion) {
+      setPaused(true);
+    }
+  }, [reducedMotion]);
+
+  useEffect(() => {
     uidRef.current = 0;
-    autoStepsRef.current = 0;
     prefetchedRef.current.clear();
     setStack([{ uid: 0, slideIdx: 0 }]);
   }, [imgs]);
 
+  const onCardFlipRef = useRef(onCardFlip);
+  onCardFlipRef.current = onCardFlip;
+
   const pushSlide = useCallback(
-    (delta: 1 | -1) => {
+    (delta: 1 | -1, manual = false) => {
       if (imgs.length <= 1) return;
+      setLastWasManual(manual);
       setStack((prev) => {
         const top = prev[prev.length - 1] ?? { uid: 0, slideIdx: 0 };
         const nextUid = uidRef.current + 1;
@@ -277,44 +267,41 @@ function Pile({ imgs, started, speed, reducedMotion }: ModeProps) {
         const nextIdx = (top.slideIdx + delta + imgs.length) % imgs.length;
         return [...prev.slice(-5), { uid: nextUid, slideIdx: nextIdx }];
       });
+      onCardFlipRef.current?.(manual);
     },
     [imgs.length]
   );
 
-  useEffect(() => {
-    if (!started || !active || reducedMotion || imgs.length <= 1) return;
+  const isAutoAdvancing = started && active && !paused && imgs.length > 1;
 
-    let t: number | undefined;
+  useEffect(() => {
+    if (!isAutoAdvancing) return;
+
+    let timerId: number | undefined;
     const safeSpeed = Math.max(0.1, speed);
+    const intervalMs = Math.round(2800 / safeSpeed);
 
     const schedule = () => {
-      const ms = autoStepsRef.current < imgs.length ? 110 : 1600 / safeSpeed;
-      t = window.setTimeout(() => {
-        autoStepsRef.current += 1;
-        pushSlide(1);
+      timerId = window.setTimeout(() => {
+        pushSlide(1, false);
         schedule();
-      }, ms);
+      }, intervalMs);
     };
 
     schedule();
     return () => {
-      if (t !== undefined) window.clearTimeout(t);
+      if (timerId !== undefined) window.clearTimeout(timerId);
     };
-  }, [started, active, reducedMotion, imgs.length, speed, pushSlide]);
+  }, [isAutoAdvancing, speed, pushSlide]);
 
   const currentSlideIdx = stack[stack.length - 1]?.slideIdx ?? 0;
 
   useEffect(() => {
-    if (!started || !active || imgs.length <= 2 || typeof window === "undefined") {
+    if (!started || !active || paused || imgs.length <= 2 || typeof window === "undefined") {
       return;
     }
-    if (reducedMotion && currentSlideIdx === 0) return;
 
     const nextIdx = (currentSlideIdx + 1) % imgs.length;
-    if (currentSlideIdx === 0 && nextIdx < 2 && autoStepsRef.current === 0) {
-      return;
-    }
-
     const nextSrc = imgs[nextIdx]?.src;
     if (!nextSrc || prefetchedRef.current.has(nextSrc)) return;
 
@@ -338,11 +325,77 @@ function Pile({ imgs, started, speed, reducedMotion }: ModeProps) {
       cancelled = true;
       clearListeners();
     };
-  }, [started, active, reducedMotion, currentSlideIdx, imgs]);
+  }, [started, active, paused, currentSlideIdx, imgs]);
+
+  const handleCardKeyDown = (e: React.KeyboardEvent) => {
+    if (imgs.length <= 1) return;
+    if (e.key === "ArrowRight") {
+      e.preventDefault();
+      pushSlide(1, true);
+    } else if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      pushSlide(-1, true);
+    }
+  };
 
   if (imgs.length === 0) return null;
 
   const displayIndex = currentSlideIdx + 1;
+  const pauseLabel =
+    lang === "vi" ? "Tạm dừng băng chuyền ảnh" : "Pause photo carousel";
+  const prevLabel = lang === "vi" ? "Ảnh trước" : "Previous photo";
+  const nextLabel = lang === "vi" ? "Ảnh tiếp theo" : "Next photo";
+  const deckButtonLabel =
+    lang === "vi"
+      ? `Xem ảnh fursuit tiếp theo (${displayIndex} / ${imgs.length})`
+      : `Show next fursuit photo (${displayIndex} of ${imgs.length})`;
+
+  const cardStack = stack.map((entry) => {
+    const item = imgs[entry.slideIdx] ?? imgs[0];
+    const targetRotate = ((entry.uid * 37) % 14) - 7;
+    const isInitial = entry.uid === 0;
+    const cardAlt =
+      item.alt ??
+      (entry.slideIdx === 0
+        ? "FluffNii Studio fursuit head"
+        : `FluffNii Studio fursuit ${item.legende || num(entry.slideIdx)}`);
+
+    return (
+      <motion.div
+        key={entry.uid}
+        initial={
+          isInitial || reducedMotion
+            ? false
+            : {
+                x: 60,
+                y: -40,
+                rotate: targetRotate * 2,
+                opacity: 0,
+              }
+        }
+        animate={{
+          x: 0,
+          y: 0,
+          rotate: targetRotate,
+          opacity: 1,
+        }}
+        transition={{ duration: reducedMotion ? 0 : 0.45, ease: EASE }}
+        style={{
+          position: "absolute",
+          width: "min(88%, 420px)",
+          willChange: "transform, opacity",
+        }}
+      >
+        <Polaroid
+          src={item.src}
+          cap={item.legende || num(entry.slideIdx)}
+          alt={cardAlt}
+          width="100%"
+          priority={entry.slideIdx === 0}
+        />
+      </motion.div>
+    );
+  });
 
   return (
     <div
@@ -352,224 +405,67 @@ function Pile({ imgs, started, speed, reducedMotion }: ModeProps) {
       aria-label={
         lang === "vi" ? "Thư viện ảnh fursuit nổi bật" : "Featured fursuit gallery"
       }
-      style={{
-        position: "relative",
-        width: "100%",
-        height: "100%",
-        display: "grid",
-        placeItems: "center",
-        userSelect: "none",
-      }}
+      className="relative w-full h-full grid place-items-center select-none"
     >
-      <div
-        onClick={() => pushSlide(1)}
-        style={{
-          position: "relative",
-          width: "100%",
-          height: "100%",
-          display: "grid",
-          placeItems: "center",
-          cursor: imgs.length > 1 ? "pointer" : "default",
-        }}
-      >
-        {stack.map((entry) => {
-          const item = imgs[entry.slideIdx] ?? imgs[0];
-          const targetRotate = ((entry.uid * 37) % 14) - 7;
-          const isInitial = entry.uid === 0;
-          const cardAlt =
-            item.alt ??
-            (entry.slideIdx === 0
-              ? "FluffNii Studio fursuit head"
-              : `FluffNii Studio fursuit ${item.legende || num(entry.slideIdx)}`);
+      {imgs.length > 1 ? (
+        <button
+          type="button"
+          onClick={() => pushSlide(1, true)}
+          onKeyDown={handleCardKeyDown}
+          aria-label={deckButtonLabel}
+          className="relative w-full h-full grid place-items-center bg-transparent border-0 p-0 appearance-none cursor-pointer rounded-sheet focus-ring"
+        >
+          {cardStack}
+        </button>
+      ) : (
+        <div className="relative w-full h-full grid place-items-center">
+          {cardStack}
+        </div>
+      )}
 
-          return (
-            <motion.div
-              key={entry.uid}
-              initial={
-                isInitial || reducedMotion
-                  ? false
-                  : {
-                      x: 60,
-                      y: -40,
-                      rotate: targetRotate * 2,
-                      opacity: 0,
-                    }
-              }
-              animate={{
-                x: 0,
-                y: 0,
-                rotate: targetRotate,
-                opacity: 1,
-              }}
-              transition={{ duration: reducedMotion ? 0 : 0.45, ease: EASE }}
-              style={{
-                position: "absolute",
-                width: "min(88%, 420px)",
-                willChange: "transform, opacity",
-              }}
-            >
-              <Polaroid
-                src={item.src}
-                cap={item.legende || num(entry.slideIdx)}
-                alt={cardAlt}
-                width="100%"
-                priority={entry.slideIdx === 0}
-              />
-            </motion.div>
-          );
-        })}
-      </div>
+      {imgs.length > 1 && (
+        <div className="absolute right-1 bottom-1 z-20 inline-flex items-center gap-0.5 rounded-full border-2 border-[var(--sticker-edge)] bg-[var(--sticker-paper-3)] px-1 py-0.5 shadow-[3px_3px_0_var(--sticker-shadow)]">
+          <button
+            type="button"
+            onClick={() => pushSlide(-1, true)}
+            aria-label={prevLabel}
+            className={CONTROL_BTN_CLASS}
+          >
+            <ChevronLeft className="w-4 h-4" aria-hidden="true" />
+          </button>
 
-      <span
-        aria-live="polite"
-        className="absolute right-0 bottom-1 z-10 font-mono text-xs tracking-eyebrow text-ink bg-cream/85 border border-transparent dark:text-cream dark:bg-night-surface/90 dark:border-cream/15 px-2 py-[3px] rounded-full pointer-events-none"
-      >
-        {String(displayIndex).padStart(2, "0")} /{" "}
-        {String(imgs.length).padStart(2, "0")}
-      </span>
-    </div>
-  );
-}
+          <button
+            type="button"
+            aria-pressed={paused}
+            aria-label={pauseLabel}
+            onClick={() => setPaused((prev) => !prev)}
+            className={CONTROL_BTN_CLASS}
+          >
+            {paused ? (
+              <Play className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
+            ) : (
+              <Pause className="w-3.5 h-3.5" aria-hidden="true" />
+            )}
+          </button>
 
-interface LaneProps {
-  imgs: PolaroidSlide[];
-  started: boolean;
-  active: boolean;
-  reducedMotion: boolean;
-  speed: number;
-  direction?: 1 | -1;
-  cardWidth?: number;
-  gap?: number;
-}
+          <button
+            type="button"
+            onClick={() => pushSlide(1, true)}
+            aria-label={nextLabel}
+            className={CONTROL_BTN_CLASS}
+          >
+            <ChevronRight className="w-4 h-4" aria-hidden="true" />
+          </button>
 
-function Lane({
-  imgs,
-  started,
-  active,
-  reducedMotion,
-  speed,
-  direction = 1,
-  cardWidth = 220,
-  gap = 20,
-}: LaneProps) {
-  const trackRef = useRef<HTMLDivElement>(null);
-  const offsetRef = useRef(0);
-
-  useEffect(() => {
-    if (!started || !active || reducedMotion || imgs.length === 0) return;
-
-    const span = imgs.length * (cardWidth + gap);
-    let rafId = 0;
-    let last = performance.now();
-
-    const frame = (now: number) => {
-      const dt = Math.min(64, now - last) / 1000;
-      last = now;
-      offsetRef.current = (offsetRef.current + dt * 48 * speed) % span;
-      const x = direction === 1 ? -offsetRef.current : offsetRef.current - span;
-      if (trackRef.current) {
-        trackRef.current.style.transform = `translate3d(${x}px, 0, 0)`;
-      }
-      rafId = requestAnimationFrame(frame);
-    };
-
-    rafId = requestAnimationFrame(frame);
-    return () => cancelAnimationFrame(rafId);
-  }, [started, active, reducedMotion, imgs.length, speed, direction, cardWidth, gap]);
-
-  const doubled = useMemo(() => [...imgs, ...imgs], [imgs]);
-
-  return (
-    <div style={{ width: "100%", overflow: "hidden" }}>
-      <div
-        ref={trackRef}
-        style={{
-          display: "flex",
-          gap,
-          willChange: "transform",
-          padding: "16px 0",
-        }}
-      >
-        {doubled.map((item, idx) => (
-          <Polaroid
-            key={`${item.src}-${idx}`}
-            src={item.src}
-            cap={item.legende || num(idx % imgs.length)}
-            alt={item.alt ?? `FluffNii Studio fursuit ${item.legende || num(idx % imgs.length)}`}
-            width={cardWidth}
-            rotate={ROT[idx % ROT.length]}
-          />
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function Bande({ imgs, started, speed, reducedMotion }: ModeProps) {
-  const ref = useRef<HTMLDivElement>(null);
-  const active = useActive(ref);
-
-  return (
-    <div
-      ref={ref}
-      style={{
-        width: "100%",
-        height: "100%",
-        display: "flex",
-        alignItems: "center",
-        overflow: "hidden",
-      }}
-    >
-      <Lane
-        imgs={imgs}
-        started={started}
-        active={active}
-        reducedMotion={reducedMotion}
-        speed={speed}
-      />
-    </div>
-  );
-}
-
-function Diagonale({ imgs, started, speed, reducedMotion }: ModeProps) {
-  const ref = useRef<HTMLDivElement>(null);
-  const active = useActive(ref);
-
-  return (
-    <div
-      ref={ref}
-      style={{
-        width: "100%",
-        height: "100%",
-        overflow: "hidden",
-        display: "flex",
-        flexDirection: "column",
-        justifyContent: "center",
-        gap: 16,
-      }}
-    >
-      <div style={{ transform: "rotate(-6deg)", transformOrigin: "center" }}>
-        <Lane
-          imgs={imgs}
-          started={started}
-          active={active}
-          reducedMotion={reducedMotion}
-          speed={speed}
-          direction={1}
-          cardWidth={190}
-          gap={18}
-        />
-        <Lane
-          imgs={imgs}
-          started={started}
-          active={active}
-          reducedMotion={reducedMotion}
-          speed={speed * 0.85}
-          direction={-1}
-          cardWidth={190}
-          gap={18}
-        />
-      </div>
+          <span
+            aria-live={lastWasManual || !isAutoAdvancing ? "polite" : "off"}
+            className="px-2 font-mono text-xs tabular-nums tracking-eyebrow text-[var(--sticker-ink)] pointer-events-none"
+          >
+            {String(displayIndex).padStart(2, "0")} /{" "}
+            {String(imgs.length).padStart(2, "0")}
+          </span>
+        </div>
+      )}
     </div>
   );
 }
@@ -577,11 +473,11 @@ function Diagonale({ imgs, started, speed, reducedMotion }: ModeProps) {
 export function PolaroidsDefile({
   slides,
   images,
-  mode = "pile",
   delay = 1.8,
   speed = 1,
   className,
   style,
+  onCardFlip,
 }: PolaroidsDefileProps) {
   const imgs = useMemo<PolaroidSlide[]>(() => {
     if (slides && slides.length > 0) return slides;
@@ -595,9 +491,9 @@ export function PolaroidsDefile({
     return HERO_POLAROIDS;
   }, [slides, images]);
 
-  const started = useStart(delay);
+  const { isReducedMotion } = useDeviceTier();
+  const started = useStart(delay, isReducedMotion);
   const ready = usePreload(imgs, 2, 6000);
-  const reducedMotion = useReducedMotionPref();
   const go = started && ready;
 
   return (
@@ -610,28 +506,13 @@ export function PolaroidsDefile({
         ...style,
       }}
     >
-      {mode === "bande" ? (
-        <Bande
-          imgs={imgs}
-          started={go}
-          speed={speed}
-          reducedMotion={reducedMotion}
-        />
-      ) : mode === "diagonale" ? (
-        <Diagonale
-          imgs={imgs}
-          started={go}
-          speed={speed}
-          reducedMotion={reducedMotion}
-        />
-      ) : (
-        <Pile
-          imgs={imgs}
-          started={go}
-          speed={speed}
-          reducedMotion={reducedMotion}
-        />
-      )}
+      <Pile
+        imgs={imgs}
+        started={go}
+        speed={speed}
+        reducedMotion={isReducedMotion}
+        onCardFlip={onCardFlip}
+      />
     </div>
   );
 }

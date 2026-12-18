@@ -5,10 +5,16 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import { ArrowRight, Check } from "lucide-react";
 import Bouton from "@/components/Bouton";
-import CurtainChapter from "@/components/motion/CurtainChapter";
 import MagneticButton from "@/components/motion/MagneticButton";
 import ScrollWordReveal from "@/components/motion/ScrollWordReveal";
 import { useDeviceTier } from "@/lib/deviceTier";
+import {
+  EASE,
+  EYEBROW_CLASS_ON_DARK,
+  VIEWPORT,
+  getChapterDisplayNum,
+} from "@/lib/motionTokens";
+import { isModifiedClick } from "@/lib/sectionScroll";
 import {
   fireSakugaCardHover,
   fireSakugaCtaHover,
@@ -21,15 +27,10 @@ import {
   fireSakugaSuitVipClick,
   isSakugaHoverPointer,
 } from "@/lib/sakuga";
-import type { HomeLocaleCopy } from "@/lib/homeCopy";
+import type { HomeLocaleCopy, SurfaceTone } from "@/lib/homeCopy";
 import type { Lang } from "@/components/LanguageProvider";
 import { cn } from "@/lib/cn";
 
-const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
-const VIEWPORT = { once: true, amount: 0.15 } as const;
-
-const CONTACT_EYEBROW_CLASS =
-  "font-mono text-[11px] md:text-xs desktop:text-[13px] uppercase tracking-eyebrow text-cream/75";
 const BODY_COPY_CLASS =
   "font-sans font-medium text-base md:text-[17px] leading-[1.58]";
 
@@ -48,37 +49,49 @@ const PREWARM_IMAGES = [
 
 const OFFER_CARD_STYLES = {
   cream: {
-    card: "bg-cream text-ink border-[1.5px] border-ink shadow-[4px_4px_0_rgba(255,240,166,0.78)] hover:shadow-[6px_6px_0_#fff0a6] dark:bg-night-surface dark:text-cream dark:border-cream/55 dark:shadow-[4px_4px_0_rgba(255,240,166,0.78)] dark:hover:border-butter dark:hover:shadow-[6px_6px_0_#fff0a6]",
-    eyebrow: "text-fg/70",
-    imageBg: "bg-surface-alt",
-    desc: "text-fg/75",
-    divider: "border-fg/[0.14]",
-    bullet: "text-fg/85",
-    check: "text-ink dark:text-butter",
-    sub: "text-fg/70",
+    card: "sticker-surface-card sticker-diecut",
+    eyebrow: "text-[var(--sticker-muted)]",
+    imageBg: "sticker-photo-frame",
+    desc: "text-[var(--sticker-ink-2)]",
+    divider: "border-dashed border-[var(--sticker-rule)]",
+    bullet: "text-[var(--sticker-ink)]",
+    check: "text-[var(--sticker-accent)]",
+    sub: "text-[var(--sticker-muted)]",
   },
   butter: {
-    card: "theme-butter-card bg-butter text-ink border-[1.5px] border-ink shadow-[4px_4px_0_rgba(255,180,162,0.88)] hover:shadow-[6px_6px_0_#ffb4a2]",
-    eyebrow: "text-ink/70",
-    imageBg: "bg-taupe",
-    desc: "text-ink/75",
-    divider: "border-ink/[0.14]",
-    bullet: "text-ink/85",
-    check: "text-ink",
-    sub: "text-ink/70",
+    card: "sticker-band-warm sticker-diecut",
+    eyebrow: "text-[var(--sticker-muted)]",
+    imageBg: "sticker-photo-frame",
+    desc: "text-[var(--sticker-ink-2)]",
+    divider: "border-dashed border-[var(--sticker-rule)]",
+    bullet: "text-[var(--sticker-ink)]",
+    check: "text-[var(--sticker-accent)]",
+    sub: "text-[var(--sticker-muted)]",
   },
 } as const;
 
-const SURFACE_BG_CLASS: Record<string, string> = {
-  "#f5f8fc": "bg-cream dark:bg-night-surface",
-  "#ffffff": "bg-white dark:bg-night-elevated",
-  "#dce8f5": "bg-taupe dark:bg-night-elevated",
-  "#fff0a6": "bg-butter",
-  "#1e3557": "bg-espresso",
+const TONE_BG_CLASS: Record<SurfaceTone, string> = {
+  paper: "sticker-surface-card",
+  warm: "sticker-band-paper-2",
+  butter: "sticker-band-warm",
+  dark: "sticker-surface-coral",
 };
 
-function surfaceBgClass(bg: string): string {
-  return SURFACE_BG_CLASS[bg.toLowerCase()] ?? "bg-cream dark:bg-night-surface";
+const SURFACE_BG_CLASS: Record<string, string> = {
+  "var(--sticker-paper-3)": "sticker-surface-card",
+  "var(--sticker-paper-2)": "sticker-band-paper-2",
+  "var(--sticker-butter)": "sticker-band-warm",
+  "var(--sticker-ink)": "sticker-surface-coral",
+  "#f5f8fc": "sticker-surface-card",
+  "#ffffff": "sticker-surface-card",
+  "#dce8f5": "sticker-band-paper-2",
+  "#fff0a6": "sticker-band-warm",
+  "#1e3557": "sticker-surface-coral",
+};
+
+function surfaceBgClass(bg: string, tone?: SurfaceTone): string {
+  if (tone && TONE_BG_CLASS[tone]) return TONE_BG_CLASS[tone];
+  return SURFACE_BG_CLASS[bg.toLowerCase()] ?? "sticker-surface-card";
 }
 
 interface PackageMediaSpec {
@@ -163,7 +176,8 @@ const OfferCard = React.memo(function OfferCard({
   const tagBadgeRef = useRef<HTMLSpanElement | null>(null);
 
   const handleCtaClick = useCallback(
-    (e: React.MouseEvent<HTMLAnchorElement>) => {
+    (e: React.MouseEvent<HTMLAnchorElement | HTMLButtonElement>) => {
+      if (isModifiedClick(e)) return;
       e.preventDefault();
       fireSakugaSuitVipClick(e.currentTarget, e);
       onSelectParts(parts);
@@ -255,9 +269,7 @@ const OfferCard = React.memo(function OfferCard({
               onPointerEnter={(e) => fireSakugaSpecHover(e.currentTarget, e)}
               className={cn(
                 "flex items-start gap-3 rounded-lg px-1.5 -mx-1.5 py-0.5 font-sans font-medium text-base md:text-[17px] leading-normal transition-colors cursor-default",
-                variant === "butter"
-                  ? "hover:bg-cream/55"
-                  : "hover:bg-taupe/55 dark:hover:bg-night-elevated/80",
+                "hover:bg-[var(--sticker-paper-2-70)]",
                 styles.bullet
               )}
             >
@@ -328,6 +340,12 @@ const OffersPackagesSection = React.memo(function OffersPackagesSection({
 
   useEffect(() => {
     if (typeof window === "undefined" || prewarmedRef.current) return;
+    const nav = navigator as Navigator & {
+      connection?: { saveData?: boolean };
+    };
+    if (tier === "low" || tier === "reduced-motion" || nav.connection?.saveData) {
+      return;
+    }
 
     const triggerPrewarm = () => {
       if (prewarmedRef.current) return;
@@ -382,7 +400,7 @@ const OffersPackagesSection = React.memo(function OffersPackagesSection({
         window.clearTimeout(timerId);
       }
     };
-  }, []);
+  }, [tier]);
 
   const handleSelectParts = useCallback(
     (parts: string[]) => {
@@ -393,20 +411,26 @@ const OffersPackagesSection = React.memo(function OffersPackagesSection({
   );
 
   return (
-    <CurtainChapter
+    <section
       id="offres"
-      tone="espresso"
-      showGrid={true}
-      className="scroll-mt-24 dark:border-y dark:border-cream/[0.12]"
+      className="scroll-mt-24 dark:border-y dark:border-cream/[0.12] relative w-full overflow-x-clip"
     >
-      <div
-        ref={sectionRef}
-        className="max-w-site mx-auto px-5 md:px-14 py-20 md:py-[132px]"
-      >
-        <div className="flex items-center justify-between mb-6">
-          <span className={CONTACT_EYEBROW_CLASS}>{copy.offersEyebrow}</span>
-          <span className={CONTACT_EYEBROW_CLASS}>(008)</span>
-        </div>
+      <div className="relative w-full py-16 md:py-24 studio-curtain-arch text-cream">
+        <span
+          aria-hidden="true"
+          className="studio-curtain-grid-unmasked absolute inset-0 rounded-[inherit] overflow-hidden pointer-events-none"
+        />
+        <div className="relative z-10">
+          <div
+            ref={sectionRef}
+            className="max-w-site mx-auto px-5 md:px-14 py-20 md:py-[132px]"
+          >
+            <div className="flex items-center justify-between mb-6">
+              <span className={EYEBROW_CLASS_ON_DARK}>{copy.offersEyebrow}</span>
+              <span className={EYEBROW_CLASS_ON_DARK}>
+                {getChapterDisplayNum("offres")}
+              </span>
+            </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end mb-14 md:mb-20">
           <ScrollWordReveal
@@ -487,12 +511,11 @@ const OffersPackagesSection = React.memo(function OffersPackagesSection({
 
         <div id="constitue-ton-offre" className="scroll-mt-24 pt-4">
           <div className="mb-7">
-            <span className={CONTACT_EYEBROW_CLASS}>{copy.packagesEyebrow}</span>
+            <span className={EYEBROW_CLASS_ON_DARK}>{copy.packagesEyebrow}</span>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-7 gap-y-[124px] sm:gap-y-[130px] pt-[90px]">
             {copy.packages.map((pkg, idx) => {
-              const isButterPkg = pkg.bg.toLowerCase() === "#fff0a6";
               const spec = PACKAGE_MEDIA_SPECS[pkg.img] ?? {
                 width: 384,
                 height: 384,
@@ -523,25 +546,22 @@ const OffersPackagesSection = React.memo(function OffersPackagesSection({
                       fireSakugaCardHover(e.currentTarget, e);
                     }}
                     className={cn(
-                      "group relative h-full overflow-visible rounded-card-lg px-[26px] pb-7 pt-[148px] sm:pt-[152px] flex flex-col justify-between gap-6 border-[1.5px] transition-[box-shadow,border-color,background-color] duration-200",
-                      surfaceBgClass(pkg.bg),
-                      isButterPkg
-                        ? "theme-butter-card text-ink border-ink shadow-[4px_4px_0_rgba(255,180,162,0.88)] hover:shadow-[6px_6px_0_#ffb4a2]"
-                        : "text-ink border-ink shadow-[4px_4px_0_rgba(255,240,166,0.78)] hover:shadow-[6px_6px_0_#fff0a6] dark:text-cream dark:border-cream/55 dark:shadow-[4px_4px_0_rgba(255,240,166,0.78)] dark:hover:border-butter dark:hover:shadow-[6px_6px_0_#fff0a6]"
+                      "group relative h-full overflow-visible rounded-card-lg px-[26px] pb-7 pt-[148px] sm:pt-[152px] flex flex-col justify-between gap-6 sticker-diecut transition-[box-shadow,background-color] duration-200",
+                      surfaceBgClass(pkg.bg, pkg.tone)
                     )}
                   >
                     <div
                       style={{
                         transform: `translateX(-50%) rotate(${pkg.rot}deg)`,
                       }}
-                      className="absolute -top-[80px] left-1/2 w-[184px] sm:w-[192px] h-[208px] p-2 pb-4 rounded-[4px] bg-white border-[1.5px] border-ink shadow-[4px_4px_0_#111622]"
+                      className="absolute -top-[80px] left-1/2 w-[184px] sm:w-[192px] h-[208px] p-2 pb-4 rounded-[12px] bg-[var(--sticker-white)] border-2 border-[var(--sticker-edge)] shadow-[4px_4px_0_var(--sticker-shadow)]"
                     >
                       <div
                         onPointerEnter={(e) => {
                           if (!isSakugaHoverPointer(e)) return;
                           fireSakugaImageHover(e.currentTarget, e);
                         }}
-                        className="w-full h-full overflow-hidden rounded-[2px] bg-taupe/40"
+                        className="w-full h-full overflow-hidden rounded-[6px] sticker-photo-frame"
                       >
                         <img
                           src={pkg.img}
@@ -573,32 +593,13 @@ const OffersPackagesSection = React.memo(function OffersPackagesSection({
                         {pkg.title}
                       </h3>
 
-                      <div
-                        className={cn(
-                          "flex flex-col border-t border-dashed",
-                          isButterPkg
-                            ? "border-ink/30"
-                            : "border-ink/30 dark:border-cream/25"
-                        )}
-                      >
+                      <div className="flex flex-col border-t-2 border-dashed border-[var(--sticker-rule)]">
                         {pkg.rows.map((row) => (
                           <div
                             key={row.label}
-                            className={cn(
-                              "flex items-baseline justify-between gap-3 py-3 border-b border-dashed",
-                              isButterPkg
-                                ? "border-ink/30"
-                                : "border-ink/30 dark:border-cream/25"
-                            )}
+                            className="flex items-baseline justify-between gap-3 py-3 border-b-2 border-dashed border-[var(--sticker-rule)]"
                           >
-                            <span
-                              className={cn(
-                                "font-mono text-[11px] uppercase tracking-wider min-w-0 leading-snug",
-                                isButterPkg
-                                  ? "text-ink/70"
-                                  : "text-ink/70 dark:text-cream/70"
-                              )}
-                            >
+                            <span className="font-mono text-[11px] uppercase tracking-wider min-w-0 leading-snug text-[var(--sticker-muted)]">
                               {row.label}
                             </span>
                             <span
@@ -606,12 +607,7 @@ const OffersPackagesSection = React.memo(function OffersPackagesSection({
                                 if (!isSakugaHoverPointer(e)) return;
                                 fireSakugaShardHover(e.currentTarget, e);
                               }}
-                              className={cn(
-                                "inline-block rounded-md px-1.5 -mx-1.5 py-0.5 font-mono text-xs lg:text-[13px] font-bold shrink-0 text-right tabular-nums transition-colors cursor-default",
-                                isButterPkg
-                                  ? "text-ink hover:bg-cream/75"
-                                  : "text-ink hover:bg-butter/70 dark:text-cream dark:hover:bg-butter/20 dark:hover:text-butter"
-                              )}
+                              className="inline-block rounded-md px-1.5 -mx-1.5 py-0.5 font-mono text-xs lg:text-[13px] font-bold shrink-0 text-right tabular-nums transition-colors cursor-default text-[var(--sticker-ink)] hover:bg-[var(--sticker-paper-2)]"
                             >
                               {row.value}
                             </span>
@@ -619,14 +615,7 @@ const OffersPackagesSection = React.memo(function OffersPackagesSection({
                         ))}
                       </div>
 
-                      <p
-                        className={cn(
-                          "font-sans font-medium text-[13px] leading-[1.5]",
-                          isButterPkg
-                            ? "text-ink/75"
-                            : "text-ink/75 dark:text-cream/75"
-                        )}
-                      >
+                      <p className="font-sans font-medium text-[13px] leading-[1.5] text-[var(--sticker-ink-2)]">
                         {pkg.note}
                       </p>
                     </div>
@@ -647,6 +636,7 @@ const OffersPackagesSection = React.memo(function OffersPackagesSection({
                             variant="primary"
                             fullWidth
                             onClick={(e) => {
+                              if (isModifiedClick(e)) return;
                               e.preventDefault();
                               fireSakugaSuitPackageClick(e.currentTarget, e);
                               handleSelectParts([pkg.optionValue]);
@@ -671,23 +661,23 @@ const OffersPackagesSection = React.memo(function OffersPackagesSection({
             }
             className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-14"
           >
-            <div className="rounded-card-lg overflow-visible p-7 sm:p-8 flex flex-col gap-5 bg-cream text-ink border-[1.5px] border-ink shadow-[4px_4px_0_rgba(255,240,166,0.78)] dark:bg-night-surface dark:text-cream dark:border-cream/55 dark:shadow-[4px_4px_0_rgba(255,240,166,0.78)]">
+            <div className="rounded-card-lg sticker-surface-card sticker-diecut overflow-visible p-7 sm:p-8 flex flex-col gap-5">
               <div className="flex items-center justify-between gap-3">
-                <span className="font-mono text-[11px] uppercase tracking-eyebrow text-fg/70">
+                <span className="font-mono text-[11px] uppercase tracking-eyebrow text-[var(--sticker-muted)]">
                   {copy.extraOptionsEyebrow}
                 </span>
-                <span className="font-mono text-[11px] uppercase tracking-eyebrow text-fg/70">
+                <span className="font-mono text-[11px] uppercase tracking-eyebrow text-[var(--sticker-muted)]">
                   {copy.extraOptionsTag}
                 </span>
               </div>
-              <div className="flex flex-col divide-y divide-dashed border-t border-b border-dashed divide-fg/20 border-fg/20">
+              <div className="flex flex-col divide-y-2 divide-dashed border-t-2 border-b-2 border-dashed divide-[var(--sticker-rule)] border-[var(--sticker-rule)]">
                 {copy.extraOptions.map((opt) => (
                   <div
                     key={opt.label}
                     onPointerEnter={(e) => fireSakugaGiftHover(e.currentTarget, e)}
-                    className="py-3 flex flex-col sm:flex-row sm:items-baseline justify-between gap-1.5 sm:gap-3 rounded-lg px-2 -mx-2 transition-colors hover:bg-taupe/45 dark:hover:bg-night-elevated/70"
+                    className="py-3 flex flex-col sm:flex-row sm:items-baseline justify-between gap-1.5 sm:gap-3 rounded-lg px-2 -mx-2 transition-colors hover:bg-[var(--sticker-paper-2-70)]"
                   >
-                    <span className="font-sans text-[15px] font-semibold min-w-0 leading-snug text-fg">
+                    <span className="font-sans text-[15px] font-semibold min-w-0 leading-snug text-[var(--sticker-ink)]">
                       {opt.label}
                     </span>
                     {opt.href ? (
@@ -695,7 +685,7 @@ const OffersPackagesSection = React.memo(function OffersPackagesSection({
                         href={opt.href}
                         data-sakuga-spring
                         data-cursor-kind="open"
-                        className="inline-flex items-center gap-1.5 font-sans text-sm font-semibold underline underline-offset-4 sm:shrink-0 sm:text-right leading-snug tabular-nums focus-visible:outline-none focus-visible:ring-2 rounded text-espresso hover:text-ink focus-visible:ring-ink dark:text-butter dark:hover:text-cream dark:focus-visible:ring-butter"
+                        className="inline-flex items-center gap-1.5 font-sans text-sm font-semibold underline underline-offset-4 sm:shrink-0 sm:text-right leading-snug tabular-nums focus-visible:outline-none focus-visible:ring-2 rounded text-[var(--sticker-accent)] hover:text-[var(--sticker-ink)] focus-visible:ring-[var(--sticker-focus)]"
                       >
                         <span>{opt.value}</span>
                         <ArrowRight className="w-3.5 h-3.5 shrink-0" />
@@ -703,7 +693,7 @@ const OffersPackagesSection = React.memo(function OffersPackagesSection({
                     ) : (
                       <span
                         data-sakuga-spring
-                        className="inline-block font-sans font-medium text-sm sm:text-right leading-snug tabular-nums text-fg/75"
+                        className="inline-block font-sans font-medium text-sm sm:text-right leading-snug tabular-nums text-[var(--sticker-ink-2)]"
                       >
                         {opt.value}
                       </span>
@@ -713,13 +703,13 @@ const OffersPackagesSection = React.memo(function OffersPackagesSection({
               </div>
             </div>
 
-            <div className="theme-butter-card rounded-card-lg overflow-visible bg-butter text-ink border-[1.5px] border-ink shadow-[4px_4px_0_rgba(255,180,162,0.88)] p-7 sm:p-8 flex flex-col justify-between gap-5">
+            <div className="rounded-card-lg sticker-band-warm sticker-diecut overflow-visible p-7 sm:p-8 flex flex-col justify-between gap-5">
               <div className="flex flex-col gap-4">
                 <div className="flex items-center justify-between gap-3">
-                  <span className="font-mono text-[11px] uppercase tracking-eyebrow text-ink/70">
+                  <span className="font-mono text-[11px] uppercase tracking-eyebrow text-[var(--sticker-muted)]">
                     {copy.freeGiftsEyebrow}
                   </span>
-                  <span className="font-mono text-[11px] uppercase tracking-eyebrow text-ink/70">
+                  <span className="font-mono text-[11px] uppercase tracking-eyebrow text-[var(--sticker-muted)]">
                     {copy.freeGiftsTag}
                   </span>
                 </div>
@@ -728,20 +718,20 @@ const OffersPackagesSection = React.memo(function OffersPackagesSection({
                     <li
                       key={gift}
                       onPointerEnter={(e) => fireSakugaGiftHover(e.currentTarget, e)}
-                      className="flex items-center gap-2.5 rounded-[14px] bg-cream/75 border border-ink/[0.14] px-3.5 py-2.5 font-sans text-sm font-semibold text-ink transition-colors hover:bg-cream hover:border-ink/40 cursor-default"
+                      className="flex items-center gap-2.5 rounded-[14px] bg-[var(--sticker-paper-3)] border-2 border-[var(--sticker-edge)] px-3.5 py-2.5 font-sans text-sm font-semibold text-[var(--sticker-ink)] transition-colors hover:bg-[var(--sticker-paper)] cursor-default"
                     >
-                      <Check className="w-4 h-4 shrink-0 text-ink" />
+                      <Check className="w-4 h-4 shrink-0 text-[var(--sticker-accent)]" />
                       <span>{gift}</span>
                     </li>
                   ))}
                 </ul>
               </div>
 
-              <div className="rounded-2xl bg-ink text-cream px-4 py-3.5 flex flex-col gap-1">
-                <span className="font-mono text-[10px] uppercase tracking-eyebrow text-butter">
+              <div className="rounded-2xl bg-[var(--sticker-accent)] text-[var(--sticker-accent-ink)] border-2 border-[var(--sticker-edge)] px-4 py-3.5 flex flex-col gap-1">
+                <span className="font-mono text-[10px] font-bold uppercase tracking-eyebrow">
                   {copy.bonusTag}
                 </span>
-                <p className="font-sans font-medium text-sm leading-[1.48] text-cream/90">
+                <p className="font-sans font-semibold text-sm leading-[1.48]">
                   {copy.bonusText}
                 </p>
               </div>
@@ -749,7 +739,9 @@ const OffersPackagesSection = React.memo(function OffersPackagesSection({
           </motion.div>
         </div>
       </div>
-    </CurtainChapter>
+        </div>
+      </div>
+    </section>
   );
 });
 

@@ -8,6 +8,12 @@ import ScrollWordReveal from "@/components/motion/ScrollWordReveal";
 import type { Lang } from "@/components/LanguageProvider";
 import type { HomeLocaleCopy } from "@/lib/homeCopy";
 import { useDeviceTier } from "@/lib/deviceTier";
+import {
+  EASE,
+  EYEBROW_CLASS,
+  VIEWPORT,
+  getChapterDisplayNum,
+} from "@/lib/motionTokens";
 import { cn } from "@/lib/cn";
 
 export interface ManifestoSectionProps {
@@ -15,12 +21,14 @@ export interface ManifestoSectionProps {
   lang: Lang;
 }
 
-const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
-const VIEWPORT = { once: true, amount: 0.15 } as const;
-const EYEBROW_CLASS =
-  "font-mono text-[11px] md:text-xs desktop:text-[13px] uppercase tracking-eyebrow text-fg/70";
 const BODY_COPY_CLASS =
   "font-sans font-medium text-base md:text-[17px] leading-[1.58]";
+
+const PILLAR_TILE_STYLES = [
+  "sticker-surface-card lg:-rotate-[0.7deg]",
+  "sticker-band-warm lg:rotate-[0.9deg]",
+  "sticker-surface-sky lg:-rotate-[0.6deg]",
+] as const;
 
 function PillarSpotlightCard({
   pillar,
@@ -63,7 +71,10 @@ function PillarSpotlightCard({
           "--spot-y": "50%",
         } as React.CSSProperties
       }
-      className="group relative overflow-hidden rounded-card-lg border p-8 md:p-9 flex flex-col justify-between gap-8 hover:bg-butter transition-colors duration-300 border-fg/[0.16] bg-surface dark:hover:border-butter"
+      className={cn(
+        "group relative overflow-hidden rounded-card-lg sticker-diecut p-8 md:p-9 flex flex-col justify-between gap-8 transition-[transform,box-shadow] duration-200",
+        PILLAR_TILE_STYLES[idx % PILLAR_TILE_STYLES.length]
+      )}
     >
       {interactiveSpotlight && (
         <span
@@ -71,30 +82,25 @@ function PillarSpotlightCard({
           className="pointer-events-none absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300"
           style={{
             background:
-              "radial-gradient(240px circle at var(--spot-x) var(--spot-y), rgba(255,240,166,0.45), transparent 72%)",
+              "radial-gradient(240px circle at var(--spot-x) var(--spot-y), rgba(252,238,163,0.18), transparent 72%)",
           }}
         />
       )}
 
       <div className="relative z-10 flex items-center justify-between">
-        <span
-          className={cn(
-            EYEBROW_CLASS,
-            "transition-colors group-hover:text-ink/75"
-          )}
-        >
+        <span className="font-mono text-[11px] md:text-xs desktop:text-[13px] uppercase tracking-eyebrow text-[var(--sticker-muted)]">
           {pillar.num}
         </span>
         <span
           aria-hidden="true"
-          className="w-2 h-2 rounded-full bg-fg/20 transition-colors group-hover:bg-ink"
+          className="w-2.5 h-2.5 rounded-full bg-[var(--sticker-accent)] border border-[var(--sticker-edge)]"
         />
       </div>
 
       <div className="relative z-10 flex flex-col gap-3">
         <h3
           className={cn(
-            "font-display font-normal transition-colors text-fg group-hover:text-ink",
+            "font-display font-normal text-[var(--sticker-ink)]",
             isVi
               ? "text-[22px] md:text-[25px] desktop:text-[24px] leading-[1.24] tracking-normal py-[0.04em]"
               : "text-[24px] md:text-[28px] desktop:text-[28px] leading-[1.12] tracking-[-0.01em]"
@@ -102,12 +108,7 @@ function PillarSpotlightCard({
         >
           {pillar.title}
         </h3>
-        <p
-          className={cn(
-            BODY_COPY_CLASS,
-            "transition-colors text-fg/75 group-hover:text-ink/85"
-          )}
-        >
+        <p className={cn(BODY_COPY_CLASS, "text-[var(--sticker-ink-2)]")}>
           {pillar.desc}
         </p>
       </div>
@@ -123,8 +124,9 @@ function ManifestoSection({ copy, lang }: ManifestoSectionProps) {
   return (
     <section
       id="studio"
-      className="scroll-mt-24 relative w-full max-w-site mx-auto px-5 md:px-14 py-[88px] md:py-[140px] border-t border-fg/[0.16]"
+      className="scroll-mt-24 relative w-full sticker-band-paper"
     >
+      <div className="max-w-site mx-auto px-5 md:px-14 py-[88px] md:py-[140px]">
       <motion.div
         initial={isReducedMotion ? false : { opacity: 0, y: 12 }}
         whileInView={{ opacity: 1, y: 0 }}
@@ -133,7 +135,7 @@ function ManifestoSection({ copy, lang }: ManifestoSectionProps) {
         className="flex items-center justify-between mb-6"
       >
         <span className={EYEBROW_CLASS}>{copy.studioEyebrow}</span>
-        <span className={EYEBROW_CLASS}>(001)</span>
+        <span className={EYEBROW_CLASS}>{getChapterDisplayNum("studio")}</span>
       </motion.div>
 
       <div className="studio-divider-x mb-10 md:mb-14" aria-hidden="true" />
@@ -150,7 +152,7 @@ function ManifestoSection({ copy, lang }: ManifestoSectionProps) {
             surlignes1={copy.phraseHighlights1}
             couleur1="#DCE8F5"
             surlignes2={copy.phraseHighlights2}
-            couleur2="#FFF0A6"
+            couleur2="#FCEEA3"
             tailleMax={isVi ? 44 : 52}
           />
         </div>
@@ -164,20 +166,22 @@ function ManifestoSection({ copy, lang }: ManifestoSectionProps) {
             viewport={VIEWPORT}
             transition={{ duration: isReducedMotion ? 0 : 1, delay: 0, ease: EASE }}
             data-cursor-kind="inspect"
-            className="group lg:col-span-5 relative rounded-card-sm overflow-hidden aspect-[3/4] bg-surface-alt border studio-hairline shadow-card"
+            className="group lg:col-span-5 relative rounded-card-lg p-3 sticker-surface-card sticker-diecut"
           >
-            <img
-              src="/images/formula-fursuit.webp"
-              alt={copy.formulaAlt}
-              loading="lazy"
-              decoding="async"
-              width={750}
-              height={1000}
-              className="w-full h-full object-cover object-[50%_18%] transition-transform duration-700 ease-studio group-hover:scale-[1.03]"
-            />
-            <span className="pointer-events-none absolute top-3.5 left-3.5 px-2.5 py-1 rounded-full bg-cream/85 dark:bg-night-surface/85 backdrop-blur-md border studio-hairline font-mono text-[10px] uppercase tracking-eyebrow text-fg">
-              {isVi ? "Kemono · Tỉa tay" : "Kemono · Hand-shaved"}
-            </span>
+            <div className="relative rounded-card-sm overflow-hidden aspect-[3/4] sticker-photo-frame">
+              <img
+                src="/images/formula-fursuit.webp"
+                alt={copy.formulaAlt}
+                loading="lazy"
+                decoding="async"
+                width={750}
+                height={1000}
+                className="w-full h-full object-cover object-[50%_18%] transition-transform duration-700 ease-studio group-hover:scale-[1.03]"
+              />
+              <span className="pointer-events-none absolute top-3.5 left-3.5 px-3 py-1 rounded-full sticker-pill sticker-surface-card font-mono text-[10px] uppercase tracking-eyebrow text-[var(--sticker-ink)]">
+                {isVi ? "Kemono · Tỉa tay" : "Kemono · Hand-shaved"}
+              </span>
+            </div>
           </motion.div>
 
           <div className="lg:col-span-7 flex flex-col justify-center gap-7">
@@ -254,7 +258,7 @@ function ManifestoSection({ copy, lang }: ManifestoSectionProps) {
         className="flex items-center justify-between mb-8"
       >
         <span className={EYEBROW_CLASS}>{copy.pillarsEyebrow}</span>
-        <span className={EYEBROW_CLASS}>(002)</span>
+        <span className={EYEBROW_CLASS}>(01–03)</span>
       </motion.div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -268,6 +272,7 @@ function ManifestoSection({ copy, lang }: ManifestoSectionProps) {
             reducedMotion={isReducedMotion}
           />
         ))}
+      </div>
       </div>
     </section>
   );

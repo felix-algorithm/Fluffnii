@@ -19,6 +19,7 @@ import {
   scrollToSection as nativeScrollToSection,
 } from "@/lib/sectionScroll";
 import { playSakugaSound } from "@/lib/sakugaAudio";
+import { INTRO_SEEN_KEY } from "@/lib/motionTokens";
 import { cn } from "@/lib/cn";
 
 const useIsomorphicLayoutEffect =
@@ -26,7 +27,7 @@ const useIsomorphicLayoutEffect =
 
 const BLUE_LOGO = "/images/logo-minni-blue.png";
 const BLACK_LOGO = "/images/logo-minni-black.png";
-const INTRO_SEEN_KEY = "fluffnii-intro-seen";
+const CAT_TRANSITION_LOCK_TOKEN = "cat-route-transition";
 
 interface CatRouteTransitionProps {
   pathname: string;
@@ -68,21 +69,21 @@ export default function CatRouteTransition({
   const {
     scrollToSection: smoothScrollToSection,
     refresh: refreshSmoothScroll,
-    stop: stopSmoothScroll,
-    start: startSmoothScroll,
+    lockScroll,
+    unlockScroll,
   } = useSmoothScroll();
 
   const smoothRef = useRef({
     scrollToSection: smoothScrollToSection,
     refresh: refreshSmoothScroll,
-    stop: stopSmoothScroll,
-    start: startSmoothScroll,
+    lockScroll,
+    unlockScroll,
   });
   smoothRef.current = {
     scrollToSection: smoothScrollToSection,
     refresh: refreshSmoothScroll,
-    stop: stopSmoothScroll,
-    start: startSmoothScroll,
+    lockScroll,
+    unlockScroll,
   };
 
   const tierRef = useRef({ tier, isReducedMotion });
@@ -146,7 +147,7 @@ export default function CatRouteTransition({
       });
     }
     delete document.documentElement.dataset.catTransitionActive;
-    smoothRef.current.start();
+    smoothRef.current.unlockScroll(CAT_TRANSITION_LOCK_TOKEN);
   };
 
   const tryFinishAndReveal = () => {
@@ -244,23 +245,18 @@ export default function CatRouteTransition({
       !layerChars ||
       !layerBadges
     ) {
+      clearTransitionState();
       params.preCoverNavigate?.();
       return;
     }
 
     if (sessionRef.current) {
-      sessionRef.current.tl?.kill();
-      sessionRef.current.exitTl?.kill();
-      if (sessionRef.current.watchdogId) {
-        window.clearTimeout(sessionRef.current.watchdogId);
-      }
-      if (sessionRef.current.rafId) {
-        window.cancelAnimationFrame(sessionRef.current.rafId);
-      }
+      clearTransitionState();
     }
 
     const { tier: curTier, isReducedMotion: reduced } = tierRef.current;
     if (reduced || curTier === "reduced-motion") {
+      clearTransitionState();
       params.preCoverNavigate?.();
       return;
     }
@@ -299,7 +295,7 @@ export default function CatRouteTransition({
     curtain.style.contain = "layout style paint";
     curtain.style.willChange = "transform, opacity";
     catActor.style.willChange = "transform, opacity";
-    smoothRef.current.stop();
+    smoothRef.current.lockScroll(CAT_TRANSITION_LOCK_TOKEN);
 
     const session: TransitionSession = {
       active: true,
@@ -329,17 +325,17 @@ export default function CatRouteTransition({
       if (!fx || fx.calm) return;
 
       if (isDark) {
-        fx.P.fill = "#f5f8fc";
-        fx.P.shade = "#9fb8d8";
-        fx.P.line = "#0b0f17";
-        fx.P.accent = "#fff0a6";
-        fx.P.ink = "#111622";
+        fx.P.fill = "#f3efe5";
+        fx.P.shade = "#b0a898";
+        fx.P.line = "#090806";
+        fx.P.accent = "#fceea3";
+        fx.P.ink = "#161511";
       } else {
-        fx.P.fill = "#ffffff";
-        fx.P.shade = "#dce8f5";
-        fx.P.line = "#111622";
-        fx.P.accent = "#ff5fa8";
-        fx.P.ink = "#111622";
+        fx.P.fill = "#fdfcf9";
+        fx.P.shade = "#eee8da";
+        fx.P.line = "#241c15";
+        fx.P.accent = "#d1284b";
+        fx.P.ink = "#241c15";
       }
 
       if (cel === 1) {
@@ -548,7 +544,10 @@ export default function CatRouteTransition({
       if (!detail || detail.toPathname === pathnameRef.current) return;
 
       const { tier: curTier, isReducedMotion: reduced } = tierRef.current;
-      if (reduced || curTier === "reduced-motion") return;
+      if (reduced || curTier === "reduced-motion") {
+        clearTransitionState();
+        return;
+      }
 
       ev.preventDefault();
       startTransition({
@@ -625,7 +624,7 @@ export default function CatRouteTransition({
   const mask4 = `${uid}-cut-4`;
   const mask5 = `${uid}-cut-5`;
 
-  const catColor = activeDark ? "#111622" : "#65b2ff";
+  const catColor = activeDark ? "#1f130b" : "#65b2ff";
   const haloColor = "#fff7d6";
   const activeLogoSrc = activeDark ? BLACK_LOGO : BLUE_LOGO;
 
@@ -636,17 +635,14 @@ export default function CatRouteTransition({
         data-cat-route-transition="true"
         data-theme-mode={activeDark ? "dark" : "light"}
         aria-hidden="true"
-        className={cn(
-          "fixed inset-0 z-[9995] hidden items-center justify-center overflow-hidden pointer-events-none select-none",
-          activeDark ? "bg-[#0b0f17]" : "bg-[#f8fbff]"
-        )}
+        className="fixed inset-0 z-[9995] hidden items-center justify-center overflow-hidden pointer-events-none select-none bg-[var(--sticker-paper)]"
       >
         <div
           className="absolute inset-0 pointer-events-none"
           style={{
             background: activeDark
-              ? "radial-gradient(circle at 50% 48%, rgba(255, 240, 166, 0.1) 0%, transparent 62%)"
-              : "radial-gradient(circle at 50% 48%, rgba(101, 178, 255, 0.16) 0%, transparent 62%)",
+              ? "radial-gradient(circle at 50% 48%, rgba(255, 237, 166, 0.12) 0%, transparent 62%)"
+              : "radial-gradient(circle at 50% 48%, rgba(255, 237, 166, 0.34) 0%, transparent 62%)",
           }}
         />
 
@@ -655,7 +651,7 @@ export default function CatRouteTransition({
           className={cn(
             "relative z-10 w-[min(56vw,236px)] aspect-square flex items-center justify-center rounded-[34px] p-4",
             activeDark
-              ? "bg-[#fff7d6] border-2 border-[#111622] shadow-[6px_6px_0_#fff0a6]"
+              ? "bg-[#fff7d6] border-2 border-[#1f130b] shadow-[6px_6px_0_#fff0a6]"
               : "bg-transparent"
           )}
         >

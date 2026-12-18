@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
+import { ROUTE_TITLES } from "@/lib/siteConfig";
 import AccessoriesShop from "./AccessoriesShop";
 
-const TITLE = "Accessories & 3D Gear | FluffNii Studio";
+const TITLE = ROUTE_TITLES["/accessories"].en;
 const DESCRIPTION =
   "Custom 3D-printed fursuit cooling fans (Internal, STD & PLUS editions), fursuit glasses, and custom fan shells.";
 

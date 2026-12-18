@@ -33,12 +33,15 @@ export interface CommissionOption {
   note?: string;
 }
 
+export type SurfaceTone = "paper" | "warm" | "butter" | "dark";
+
 export interface PackageCardData {
   title: string;
   optionValue: string;
   rows: { label: string; value: string }[];
   note: string;
   bg: string;
+  tone?: SurfaceTone;
   img: string;
   imgPos: string;
   rot: number;
@@ -94,6 +97,7 @@ export interface HomeLocaleCopy {
     img: string;
     objectPosition: string;
     bg: string;
+    tone?: SurfaceTone;
     dark: boolean;
     rot: number;
   }[];
@@ -118,6 +122,7 @@ export interface HomeLocaleCopy {
     pills: string[];
     img: string;
     bg: string;
+    tone?: SurfaceTone;
     dark: boolean;
     top: number;
   }[];
@@ -296,12 +301,11 @@ export function localizeCommissionNote(
   return trimmedEn;
 }
 
-const SURFACE_HEX = {
-  cream: "#f5f8fc",
-  white: "#ffffff",
-  taupe: "#dce8f5",
-  butter: "#fff0a6",
-  espresso: "#1e3557",
+const SURFACE_VAR = {
+  paper2: "var(--sticker-paper-2)",
+  paper3: "var(--sticker-paper-3)",
+  butter: "var(--sticker-butter)",
+  ink: "var(--sticker-ink)",
 } as const;
 
 const GALLERY_WIDTH = {
@@ -318,13 +322,14 @@ const COMMISSION_COLS = [
 
 const FAN_CARDS_META: Pick<
   HomeLocaleCopy["fanCards"][number],
-  "num" | "img" | "objectPosition" | "bg" | "dark" | "rot"
+  "num" | "img" | "objectPosition" | "bg" | "tone" | "dark" | "rot"
 >[] = [
   {
     num: "(001)",
     img: "/images/species-bear.webp",
     objectPosition: "50% 35%",
-    bg: SURFACE_HEX.cream,
+    bg: SURFACE_VAR.paper2,
+    tone: "warm",
     dark: false,
     rot: -9,
   },
@@ -332,7 +337,8 @@ const FAN_CARDS_META: Pick<
     num: "(002)",
     img: "/images/species-lion.webp",
     objectPosition: "50% 28%",
-    bg: SURFACE_HEX.white,
+    bg: SURFACE_VAR.paper3,
+    tone: "paper",
     dark: false,
     rot: -4.5,
   },
@@ -340,7 +346,8 @@ const FAN_CARDS_META: Pick<
     num: "(003)",
     img: "/images/species-foxcat.webp",
     objectPosition: "50% 20%",
-    bg: SURFACE_HEX.cream,
+    bg: SURFACE_VAR.paper2,
+    tone: "warm",
     dark: false,
     rot: 0,
   },
@@ -348,7 +355,8 @@ const FAN_CARDS_META: Pick<
     num: "(004)",
     img: "/images/species-dog.webp",
     objectPosition: "50% 38%",
-    bg: SURFACE_HEX.white,
+    bg: SURFACE_VAR.paper3,
+    tone: "paper",
     dark: false,
     rot: 4.5,
   },
@@ -356,7 +364,8 @@ const FAN_CARDS_META: Pick<
     num: "(005)",
     img: "/images/species-shiba.webp",
     objectPosition: "50% 15%",
-    bg: SURFACE_HEX.espresso,
+    bg: SURFACE_VAR.ink,
+    tone: "dark",
     dark: true,
     rot: 9,
   },
@@ -364,26 +373,29 @@ const FAN_CARDS_META: Pick<
 
 const METHOD_STEPS_META: Pick<
   HomeLocaleCopy["methodSteps"][number],
-  "counter" | "img" | "bg" | "dark" | "top"
+  "counter" | "img" | "bg" | "tone" | "dark" | "top"
 >[] = [
   {
     counter: "(001) / (003)",
     img: "/images/method-01.webp",
-    bg: SURFACE_HEX.butter,
+    bg: SURFACE_VAR.butter,
+    tone: "butter",
     dark: false,
     top: 108,
   },
   {
     counter: "(002) / (003)",
     img: "/images/method-02.webp",
-    bg: SURFACE_HEX.taupe,
+    bg: SURFACE_VAR.paper2,
+    tone: "warm",
     dark: false,
     top: 136,
   },
   {
     counter: "(003) / (003)",
     img: "/images/method-03.webp",
-    bg: SURFACE_HEX.espresso,
+    bg: SURFACE_VAR.ink,
+    tone: "dark",
     dark: true,
     top: 164,
   },
@@ -425,12 +437,20 @@ const PROJECTS_META: Pick<
   },
 ];
 
-const GALLERY_WORDS = [
+const GALLERY_WORDS_EN = [
   "HEADS",
   "PARTIALS",
   "FULLSUITS",
   "PAWS & TAILS",
   "COMMISSIONS",
+];
+
+const GALLERY_WORDS_VI = [
+  "HEADS",
+  "PARTIALS",
+  "FULLSUITS",
+  "PAWS & TAILS",
+  "ĐẶT LÀM RIÊNG",
 ];
 
 const GALLERY_ROW1_META: Omit<
@@ -562,46 +582,52 @@ const GALLERY_ROW2_META: Omit<
 
 const PACKAGES_META: Pick<
   PackageCardData,
-  "optionValue" | "bg" | "img" | "imgPos" | "rot"
+  "optionValue" | "bg" | "tone" | "img" | "imgPos" | "rot"
 >[] = [
   {
     optionValue: "Head",
-    bg: SURFACE_HEX.butter,
+    bg: SURFACE_VAR.butter,
+    tone: "butter",
     img: "/images/offer-01.webp",
     imgPos: "50% 35%",
     rot: -4,
   },
   {
     optionValue: "Paws",
-    bg: SURFACE_HEX.taupe,
+    bg: SURFACE_VAR.paper2,
+    tone: "warm",
     img: "/images/pkg-paws.webp",
     imgPos: "50% 50%",
     rot: 3,
   },
   {
     optionValue: "Tail",
-    bg: SURFACE_HEX.cream,
+    bg: SURFACE_VAR.paper3,
+    tone: "paper",
     img: "/images/pkg-tail.webp",
     imgPos: "50% 35%",
     rot: -3,
   },
   {
     optionValue: "Feet",
-    bg: SURFACE_HEX.cream,
+    bg: SURFACE_VAR.paper3,
+    tone: "paper",
     img: "/images/pkg-feet.webp",
     imgPos: "50% 60%",
     rot: 3,
   },
   {
     optionValue: "Half-body",
-    bg: SURFACE_HEX.taupe,
+    bg: SURFACE_VAR.paper2,
+    tone: "warm",
     img: "/images/pkg-halfbody.webp",
     imgPos: "50% 25%",
     rot: -3,
   },
   {
     optionValue: "Fullsuit",
-    bg: SURFACE_HEX.butter,
+    bg: SURFACE_VAR.butter,
+    tone: "butter",
     img: "/images/pkg-fullsuit.webp",
     imgPos: "50% 28%",
     rot: 4,
@@ -852,7 +878,7 @@ export const HOME_COPY: Record<Lang, HomeLocaleCopy> = {
     galleryPlayLabel: "Play",
     galleryPauseAria: "Pause gallery ticker",
     galleryPlayAria: "Resume gallery ticker",
-    galleryWords: GALLERY_WORDS,
+    galleryWords: GALLERY_WORDS_EN,
     galleryRow1: [
       {
         ...GALLERY_ROW1_META[0],
@@ -1014,8 +1040,8 @@ export const HOME_COPY: Record<Lang, HomeLocaleCopy> = {
     offer1Sub: "2 base colors · rigid + soft muzzle",
     offer1Cta: "Request Head quote",
     offer2Tag: "[Offer 02]",
-    offer2Alt: "Half Body & Full Suit",
-    offer2Title: "Half Body & Full Suit",
+    offer2Alt: "Half Body & Fullsuit",
+    offer2Title: "Half Body & Fullsuit",
     offer2Desc:
       "Full character suites combining Head, Paws, Feet, and Tail with a Half Body or Fullsuit cut from one matched fur lot.",
     offer2Bullets: [
@@ -1093,7 +1119,7 @@ export const HOME_COPY: Record<Lang, HomeLocaleCopy> = {
       },
       {
         ...PACKAGES_META[5],
-        title: "FULL SUIT",
+        title: "FULLSUIT",
         rows: [
           { label: "Base fur colors", value: "2 COLORS" },
           { label: "Included parts", value: "HEAD · PAWS · FEET" },
@@ -1125,9 +1151,9 @@ export const HOME_COPY: Record<Lang, HomeLocaleCopy> = {
       "Set of hair clips",
       "Small surprise gift",
     ],
-    bonusTag: "[Half Body & Full Suit Bonus]",
+    bonusTag: "[Half Body & Fullsuit Bonus]",
     bonusText:
-      "Half Body and Full Suit orders also come with a free torso padding liner set with adjustable straps.",
+      "Half Body and Fullsuit orders also come with a free torso padding liner set with adjustable straps.",
     timelineEyebrow: "[Project timeline]",
     timelineTitle: ["No guesswork", "on WIPs"],
     timelineDesc:
@@ -1497,7 +1523,7 @@ export const HOME_COPY: Record<Lang, HomeLocaleCopy> = {
     galleryPlayLabel: "Tiếp tục",
     galleryPauseAria: "Tạm dừng dải ảnh",
     galleryPlayAria: "Tiếp tục chạy dải ảnh",
-    galleryWords: GALLERY_WORDS,
+    galleryWords: GALLERY_WORDS_VI,
     galleryRow1: [
       {
         ...GALLERY_ROW1_META[0],
@@ -1518,8 +1544,8 @@ export const HOME_COPY: Record<Lang, HomeLocaleCopy> = {
       {
         ...GALLERY_ROW1_META[2],
         alt: "Partial cún lông cam rực ngoài trời khoe đệm Paws mềm",
-        title: "Canine Lông Cam",
-        eyebrow: "[Mini partial · Canine]",
+        title: "Cún Lông Cam",
+        eyebrow: "[Mini partial · Cún]",
         description: "Bộ cún cam phối trắng gắn khuyên tai kim loại. Lòng bàn tay may đệm nâu êm, kết hợp viền mắt vẽ dày.",
         tags: ["Mini partial", "Paws", "Khuyên tai"],
       },
@@ -1559,9 +1585,9 @@ export const HOME_COPY: Record<Lang, HomeLocaleCopy> = {
         ...GALLERY_ROW1_META[7],
         alt: "Fursuit mèo trắng cài lọn tóc đỏ đứng tựa lan can xanh ngoài phố",
         title: "Mèo Trắng Dạo Phố",
-        eyebrow: "[Mini partial · Feline]",
+        eyebrow: "[Mini partial · Mèo]",
         description: "Má mèo trắng tỉa tròn êm tay, gắn thêm lọn tóc đỏ đen cùng đệm Paws xanh trời.",
-        tags: ["Mini partial", "Feline", "Phụ kiện tóc"],
+        tags: ["Mini partial", "Mèo", "Phụ kiện tóc"],
       },
     ],
     galleryRow2: [
@@ -1624,7 +1650,7 @@ export const HOME_COPY: Record<Lang, HomeLocaleCopy> = {
       {
         ...GALLERY_ROW2_META[7],
         alt: "Fursuit có sừng nâu trắng ngồi trên cốp xe cổ Datsun",
-        title: "Canine Có Sừng",
+        title: "Cún Có Sừng",
         eyebrow: "[Mini partial · Mắt hai màu]",
         description: "Đôi mắt hai màu vàng xanh dưới cặp sừng đen và một bên tai rủ lệch. Bộ đi kèm Paws trắng có móng.",
         tags: ["Mini partial", "Sừng", "Mắt hai màu"],
@@ -1646,7 +1672,7 @@ export const HOME_COPY: Record<Lang, HomeLocaleCopy> = {
     offersDesc:
       "Bạn có thể đặt lẻ một chiếc Head, hoặc đặt trọn bộ cùng Paws, Feet, Tail và Body cắt từ chung một lô lông cho đồng màu.",
     offer1Tag: "[Gói 01]",
-    offer1Alt: "Custom Fursuit Head",
+    offer1Alt: "Head Fursuit thủ công FluffNii",
     offer1Title: "Custom Fursuit Head",
     offer1Desc:
       "Chỉ riêng phần Head, dựng trên base cứng kèm mõm mềm cử động thoải mái, đã gồm sẵn 2 màu lông cơ bản.",
@@ -1659,7 +1685,7 @@ export const HOME_COPY: Record<Lang, HomeLocaleCopy> = {
     offer1Sub: "2 màu cơ bản · base cứng + mõm mềm",
     offer1Cta: "Hỏi báo giá Head",
     offer2Tag: "[Gói 02]",
-    offer2Alt: "Half Body & Fullsuit",
+    offer2Alt: "Half Body & Fullsuit thủ công FluffNii",
     offer2Title: "Half Body & Fullsuit",
     offer2Desc:
       "Trọn bộ nhân vật kết hợp Head, Paws, Feet, Tail với Half Body hoặc Fullsuit cắt từ cùng một lô lông.",
@@ -1718,10 +1744,10 @@ export const HOME_COPY: Record<Lang, HomeLocaleCopy> = {
         ...PACKAGES_META[3],
         title: "FEET",
         rows: [
-          { label: "Lông · Dép lót", value: "1 MÀU · ONE SIZE" },
+          { label: "Lông · Dép lót", value: "1 MÀU · 1 SIZE" },
           { label: "Thêm màu lông", value: "PHỤ PHÍ RIÊNG" },
-          { label: "Indoor feet", value: "TÙY CHỌN" },
-          { label: "Indoor / Outdoor swap", value: "TÙY CHỌN" },
+          { label: "Indoor feet (đi trong nhà)", value: "TÙY CHỌN" },
+          { label: "Đế đổi Indoor / Outdoor", value: "TÙY CHỌN" },
         ],
         note: "Outdoor feet dùng ngón PETG cứng, móng vải, lõi xốp và lót kín.",
       },
@@ -1812,7 +1838,7 @@ export const HOME_COPY: Record<Lang, HomeLocaleCopy> = {
     fieldSpecies: "[Loài nhân vật *]",
     placeholderSpecies: "Sói, Mèo Kemono, Shiba...",
     fieldEmail: "[Email *]",
-    placeholderEmail: "you@email.com",
+    placeholderEmail: "ban@email.com",
     fieldPhone: "[Số điện thoại (không bắt buộc)]",
     placeholderPhone: "+84 9xx xxx xxx",
     fieldFacebook: "[MXH / DM liên hệ (FB, IG, Discord...) (không bắt buộc)]",

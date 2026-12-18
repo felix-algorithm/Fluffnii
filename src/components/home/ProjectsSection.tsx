@@ -9,17 +9,18 @@ import type { ShowcaseItem } from "@/components/ShowcaseLightbox";
 import { useDeviceTier } from "@/lib/deviceTier";
 import type { HomeLocaleCopy } from "@/lib/homeCopy";
 import type { Lang } from "@/components/LanguageProvider";
+import {
+  EASE,
+  EYEBROW_CLASS,
+  VIEWPORT,
+  getChapterDisplayNum,
+} from "@/lib/motionTokens";
 import { cn } from "@/lib/cn";
 
-const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
-const VIEWPORT = { once: true, amount: 0.15 } as const;
-
-const EYEBROW_CLASS =
-  "font-mono text-[11px] md:text-xs desktop:text-[13px] uppercase tracking-eyebrow text-fg/70";
 const BODY_COPY_CLASS =
   "font-sans font-medium text-base md:text-[17px] leading-[1.58]";
 const CAROUSEL_ARROW_BTN_CLASS =
-  "w-[52px] h-[52px] sm:w-14 sm:h-14 rounded-full border-[1.5px] flex items-center justify-center transition-colors cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 border-ink text-ink hover:bg-ink hover:text-cream focus-visible:ring-ink focus-visible:ring-offset-taupe dark:border-cream dark:text-cream dark:hover:bg-butter dark:hover:border-butter dark:hover:text-ink dark:focus-visible:ring-butter dark:focus-visible:ring-offset-night-surface";
+  "w-[52px] h-[52px] sm:w-14 sm:h-14 rounded-full sticker-pill sticker-surface-card flex items-center justify-center transition-colors cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed hover:bg-[var(--sticker-butter)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[var(--sticker-focus)] focus-visible:ring-offset-[var(--sticker-paper-2)]";
 
 const PROJECT_DIMENSIONS: Record<string, { width: number; height: number }> = {
   "/images/project-01.webp": { width: 960, height: 1707 },
@@ -192,11 +193,23 @@ function ProjectsSection({
   return (
     <section
       id="projets"
-      className="scroll-mt-24 w-full py-24 md:py-[140px] border-t overflow-hidden bg-taupe border-ink/[0.16] dark:bg-night-surface dark:border-cream/[0.16]"
+      className="scroll-mt-24 w-full py-24 md:py-[140px] sticker-band-paper-2 sticker-dashed-y overflow-hidden"
       onKeyDown={(e) => {
+        const target = e.target as HTMLElement | null;
+        if (
+          target &&
+          (target.tagName === "INPUT" ||
+            target.tagName === "TEXTAREA" ||
+            target.tagName === "SELECT" ||
+            target.isContentEditable)
+        ) {
+          return;
+        }
         if (e.key === "ArrowLeft") {
+          e.preventDefault();
           scrollCarousel(-1);
         } else if (e.key === "ArrowRight") {
+          e.preventDefault();
           scrollCarousel(1);
         }
       }}
@@ -210,7 +223,9 @@ function ProjectsSection({
           className="flex items-center justify-between mb-6"
         >
           <span className={EYEBROW_CLASS}>{copy.projectsEyebrow}</span>
-          <span className={EYEBROW_CLASS}>(006)</span>
+          <span className={EYEBROW_CLASS}>
+            {getChapterDisplayNum("projets")}
+          </span>
         </motion.div>
 
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6 mb-10">
@@ -308,8 +323,8 @@ function ProjectsSection({
                 ease: EASE,
               }}
               className={cn(
-                "snap-start w-[312px] sm:w-[420px] md:w-[460px] shrink-0 rounded-card-lg border p-5 sm:p-6 flex flex-col justify-between gap-5 transition-[border-color,box-shadow,transform] duration-500 ease-studio bg-cream border-ink/[0.16] dark:bg-night-elevated dark:border-cream/[0.16]",
-                isActive && "shadow-card-hover border-ink/30 dark:border-butter/35",
+                "snap-start w-[312px] sm:w-[420px] md:w-[460px] shrink-0 rounded-card-lg sticker-surface-card sticker-diecut p-5 sm:p-6 flex flex-col justify-between gap-5 transition-[transform,box-shadow] duration-300 ease-studio",
+                isActive && "shadow-[0_0_0_2px_var(--sticker-shadow),8px_8px_0_var(--sticker-shadow)]",
                 allowDepth && !isDragging && "hover:-translate-y-1"
               )}
             >
@@ -320,7 +335,7 @@ function ProjectsSection({
                   data-cursor-label={proj.inspectLabel}
                   onClick={() => handleOpen(idx)}
                   aria-label={`${proj.client} · ${proj.inspectLabel}`}
-                  className="group relative w-full aspect-[3/4] rounded-card overflow-hidden text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 bg-ink/10 focus-visible:ring-ink focus-visible:ring-offset-cream dark:bg-night/40 dark:focus-visible:ring-butter dark:focus-visible:ring-offset-night-elevated"
+                  className="group relative w-full aspect-[3/4] rounded-card sticker-photo-frame overflow-hidden text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[var(--sticker-focus)] focus-visible:ring-offset-[var(--sticker-paper-3)]"
                 >
                   <img
                     src={proj.img}
@@ -340,15 +355,15 @@ function ProjectsSection({
                   />
 
                   <div className="absolute top-4 left-4 right-4 flex items-center justify-between gap-2">
-                    <span className="theme-butter-card px-3 py-1 rounded-full bg-butter/95 border border-ink/15 font-mono text-[11px] uppercase tracking-wider text-ink">
+                    <span className="px-3 py-1 rounded-full sticker-pill sticker-band-warm font-mono text-[11px] uppercase tracking-wider text-[var(--sticker-ink)]">
                       {proj.category}
                     </span>
-                    <span className="px-3 py-1 rounded-full bg-ink/85 backdrop-blur-sm font-mono text-[11px] md:text-xs uppercase tracking-eyebrow text-cream">
+                    <span className="px-3 py-1 rounded-full border-2 border-[var(--sticker-edge)] bg-[var(--sticker-accent)] font-mono text-[11px] md:text-xs uppercase tracking-eyebrow text-[var(--sticker-accent-ink)]">
                       {proj.year}
                     </span>
                   </div>
 
-                  <span className="absolute bottom-3.5 right-3.5 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border font-mono text-[11px] uppercase tracking-wider opacity-90 lg:opacity-0 lg:group-hover:opacity-100 transition-opacity duration-300 bg-cream/90 border-ink/15 text-ink dark:bg-night-surface/90 dark:border-cream/20 dark:text-cream">
+                  <span className="absolute bottom-3.5 right-3.5 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full sticker-pill sticker-surface-card font-mono text-[11px] uppercase tracking-wider opacity-90 lg:opacity-0 lg:group-hover:opacity-100 transition-opacity duration-300 text-[var(--sticker-ink)]">
                     <ZoomIn className="w-3.5 h-3.5" />
                     <span>{proj.inspectLabel}</span>
                   </span>
@@ -391,11 +406,11 @@ function ProjectsSection({
               </div>
 
               {proj.review && (
-                <div className="theme-butter-card rounded-card-sm bg-butter border border-ink/[0.16] p-4">
-                  <p className="font-sans font-medium text-sm leading-[1.52] text-ink/90 mb-2">
+                <div className="rounded-card-sm sticker-band-warm border-2 border-[var(--sticker-edge)] p-4">
+                  <p className="font-sans font-medium text-sm leading-[1.52] text-[var(--sticker-ink)] mb-2">
                     &ldquo;{proj.review}&rdquo;
                   </p>
-                  <div className="font-mono text-[11px] md:text-xs uppercase tracking-wider text-ink/70">
+                  <div className="font-mono text-[11px] md:text-xs uppercase tracking-wider text-[var(--sticker-muted)]">
                     {proj.author} · {proj.role}
                   </div>
                 </div>
@@ -419,8 +434,8 @@ function ProjectsSection({
             >
               <span
                 className={cn(
-                  "h-2 rounded-full transition-all duration-300",
-                  isActive ? "w-7 bg-ink dark:bg-butter" : "w-2 bg-fg/30"
+                  "h-2.5 rounded-full transition-all duration-300",
+                  isActive ? "w-8 bg-[var(--sticker-accent)] border border-[var(--sticker-edge)]" : "w-2.5 bg-fg/30"
                 )}
               />
             </button>

@@ -1,5 +1,5 @@
 {
-  "name": "studio-gioia",
+  "name": "fluffnii-studio",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -23,16 +23,16 @@
     "nodemailer": "^10.5.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
-    "tailwind-merge": "^3.7.1",
-    "three": "^0.187.0"
+    "tailwind-merge": "^3.7.1"
   },
   "devDependencies": {
     "@types/node": "^22.10.2",
     "@types/nodemailer": "^8.0.2",
     "@types/react": "^19.0.2",
     "@types/react-dom": "^19.0.2",
-    "@types/three": "^0.187.0",
     "autoprefixer": "^10.4.20",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^15.5.29",
     "postcss": "^8.4.49",
     "tailwindcss": "^3.4.17",
     "typescript": "^5.7.2",

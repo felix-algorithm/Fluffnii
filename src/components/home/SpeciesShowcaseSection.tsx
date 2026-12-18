@@ -12,8 +12,15 @@ import {
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import ScrollWordReveal from "@/components/motion/ScrollWordReveal";
 import type { Lang } from "@/components/LanguageProvider";
+import { useTheme } from "@/components/ThemeProvider";
 import type { HomeLocaleCopy } from "@/lib/homeCopy";
 import { useDeviceTier } from "@/lib/deviceTier";
+import {
+  EASE,
+  EYEBROW_CLASS,
+  VIEWPORT,
+  getChapterDisplayNum,
+} from "@/lib/motionTokens";
 import {
   fireSakugaCardHover,
   fireSakugaImageClick,
@@ -28,23 +35,32 @@ export interface SpeciesShowcaseSectionProps {
   lang: Lang;
 }
 
-const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
-const VIEWPORT = { once: true, amount: 0.15 } as const;
 const RESULT_CELL_DELAYS = [0, 0.04, 0.08, 0.12, 0.2, 0.16, 0.28, 0.24] as const;
 
-const EYEBROW_CLASS =
-  "font-mono text-[11px] md:text-xs desktop:text-[13px] uppercase tracking-eyebrow text-fg/70";
-const CONTACT_EYEBROW_CLASS =
-  "font-mono text-[11px] md:text-xs desktop:text-[13px] uppercase tracking-eyebrow text-cream/75";
 const BODY_COPY_CLASS =
   "font-sans font-medium text-base md:text-[17px] leading-[1.58]";
 
 const SURFACE_BG_CLASS: Record<string, string> = {
-  "#f5f8fc": "bg-cream dark:bg-night-surface",
-  "#ffffff": "bg-white dark:bg-night-elevated",
-  "#dce8f5": "bg-taupe dark:bg-night-elevated",
-  "#fff0a6": "bg-butter",
-  "#1e3557": "bg-espresso",
+  "#f5f8fc": "bg-[var(--sticker-paper-3)]",
+  "#ffffff": "bg-[var(--sticker-paper-3)]",
+  "#dce8f5": "bg-[var(--sticker-sky)]",
+  "#fff0a6": "bg-[var(--sticker-butter)]",
+  "#1e3557": "bg-[#241c15] dark:bg-[var(--sticker-coral-soft)]",
+  "var(--sticker-paper-2)": "bg-[var(--sticker-paper-2)]",
+  "var(--sticker-paper-3)": "bg-[var(--sticker-paper-3)]",
+  "var(--sticker-sky)": "bg-[var(--sticker-sky)]",
+  "var(--sticker-butter)": "bg-[var(--sticker-butter)]",
+  "var(--sticker-coral-soft)": "bg-[var(--sticker-coral-soft)]",
+  "var(--sticker-ink)": "bg-[#241c15] dark:bg-[var(--sticker-coral-soft)]",
+};
+
+const TONE_BG_CLASS: Record<string, string> = {
+  paper: "bg-[var(--sticker-paper-3)]",
+  warm: "bg-[var(--sticker-paper-2)]",
+  butter: "bg-[var(--sticker-butter)]",
+  sky: "bg-[var(--sticker-sky)]",
+  coral: "bg-[var(--sticker-coral-soft)]",
+  dark: "bg-[#241c15] dark:bg-[var(--sticker-coral-soft)]",
 };
 
 const SPECIES_IMAGE_SPECS: Record<
@@ -78,9 +94,16 @@ const SPECIES_IMAGE_SPECS: Record<
   },
 };
 
-const WHY_SLIDES = [
+const WHY_SLIDES: readonly {
+  mot: Record<Lang, string>;
+  src: string;
+  width: number;
+  height: number;
+  objectPosition: string;
+  veil: number;
+}[] = [
   {
-    mot: "Aura Farming",
+    mot: { en: "Custom Patterned", vi: "Rập theo ref riêng" },
     src: "/images/why-01.webp",
     width: 1280,
     height: 853,
@@ -88,7 +111,7 @@ const WHY_SLIDES = [
     veil: 0.46,
   },
   {
-    mot: "No Homo",
+    mot: { en: "Built to Breathe", vi: "Thoáng suốt buổi fes" },
     src: "/images/why-02.webp",
     width: 1280,
     height: 720,
@@ -96,7 +119,7 @@ const WHY_SLIDES = [
     veil: 0.44,
   },
   {
-    mot: "Silly Cat",
+    mot: { en: "Plush Cheeks", vi: "Má bầu tỉa tay" },
     src: "/images/why-03.webp",
     width: 1280,
     height: 960,
@@ -104,42 +127,59 @@ const WHY_SLIDES = [
     veil: 0.5,
   },
   {
-    mot: "Vicious Dog",
+    mot: { en: "Made to Move", vi: "Gọn nhẹ dễ diễn" },
     src: "/images/why-04.webp",
     width: 1280,
     height: 961,
     objectPosition: "50% 42%",
     veil: 0.44,
   },
-] as const;
+];
 
-function surfaceBgClass(bg: string): string {
-  return SURFACE_BG_CLASS[bg.toLowerCase()] ?? "bg-cream dark:bg-night-surface";
+type CardSurfaceInput = {
+  bg: string;
+  dark: boolean;
+  tone?: string;
+};
+
+function surfaceBgClass(bg: string, tone?: string): string {
+  if (tone && TONE_BG_CLASS[tone]) {
+    return TONE_BG_CLASS[tone];
+  }
+  const normalized = bg.trim().toLowerCase();
+  return SURFACE_BG_CLASS[normalized] ?? "bg-[var(--sticker-paper-3)]";
 }
 
-function cardToneClasses(bg: string, alwaysDark: boolean) {
-  const isButter = bg.toLowerCase() === "#fff0a6";
+function cardToneClasses(card: CardSurfaceInput) {
+  const normalizedBg = card.bg.trim().toLowerCase();
+  const isButter =
+    card.tone === "butter" ||
+    normalizedBg === "#fff0a6" ||
+    normalizedBg === "var(--sticker-butter)";
+  const bgClass = surfaceBgClass(card.bg, card.tone);
+
   if (isButter) {
     return {
-      surface: `${surfaceBgClass(bg)} theme-butter-card text-ink`,
-      mediaBg: "bg-black/5",
-      muted: "text-ink/70",
-      desc: "text-ink/75",
+      surface: `${bgClass} text-[var(--sticker-ink)]`,
+      mediaBg: "sticker-photo-frame",
+      muted: "text-[var(--sticker-muted)]",
+      desc: "text-[var(--sticker-ink-2)]",
     };
   }
-  if (alwaysDark) {
+  if (card.dark || card.tone === "dark") {
     return {
-      surface: `${surfaceBgClass(bg)} text-cream`,
-      mediaBg: "bg-white/5",
-      muted: "text-cream/75",
-      desc: "text-cream/80",
+      surface: `${bgClass} text-[#f6f2e9] dark:text-[var(--sticker-ink)]`,
+      mediaBg:
+        "border-2 border-[#f6f2e9]/35 dark:border-[var(--sticker-edge)] bg-white/5",
+      muted: "text-[#f6f2e9]/75 dark:text-[var(--sticker-muted)]",
+      desc: "text-[#f6f2e9]/85 dark:text-[var(--sticker-ink-2)]",
     };
   }
   return {
-    surface: `${surfaceBgClass(bg)} text-ink dark:text-cream`,
-    mediaBg: "bg-black/5 dark:bg-white/5",
-    muted: "text-ink/70 dark:text-cream/75",
-    desc: "text-ink/75 dark:text-cream/80",
+    surface: `${bgClass} text-[var(--sticker-ink)]`,
+    mediaBg: "sticker-photo-frame",
+    muted: "text-[var(--sticker-muted)]",
+    desc: "text-[var(--sticker-ink-2)]",
   };
 }
 
@@ -199,9 +239,9 @@ function WhyStageFrame({
         <div
           className="absolute inset-0 z-[3] pointer-events-none transition-opacity duration-500"
           style={{
-            background: `radial-gradient(ellipse at center, rgba(17,22,34,${
+            background: `radial-gradient(ellipse at center, rgba(18,14,10,${
               currentSlide.veil * 0.78
-            }) 0%, rgba(17,22,34,${Math.min(0.94, currentSlide.veil + 0.34)}) 100%)`,
+            }) 0%, rgba(18,14,10,${Math.min(0.94, currentSlide.veil + 0.34)}) 100%)`,
           }}
         />
       </div>
@@ -245,7 +285,7 @@ function WhyStageFrame({
               transition={{ duration: reducedMotion ? 0.15 : 0.42, ease: EASE }}
               className="inline-block"
             >
-              {currentSlide.mot}
+              {currentSlide.mot[lang]}
             </motion.span>
           </AnimatePresence>
         </div>
@@ -257,7 +297,7 @@ function WhyStageFrame({
             const isSelected = i === currentIdx;
             return (
               <button
-                key={it.mot}
+                key={i}
                 type="button"
                 onClick={(e) => {
                   fireSakugaTabSwitch(e.currentTarget, true);
@@ -265,7 +305,7 @@ function WhyStageFrame({
                 }}
                 aria-pressed={isSelected}
                 className={cn(
-                  "px-3.5 py-1.5 rounded-full border font-mono text-[11px] tracking-wider uppercase transition-[colors,transform] duration-200 cursor-pointer active:scale-x-[1.06] active:scale-y-[0.92] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter focus-visible:ring-offset-2 focus-visible:ring-offset-ink",
+                  "px-3.5 py-1.5 rounded-full border font-mono text-[11px] tracking-wider uppercase transition-[color,background-color,border-color,transform] duration-200 cursor-pointer active:scale-x-[1.06] active:scale-y-[0.92] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter focus-visible:ring-offset-2 focus-visible:ring-offset-ink",
                   !isLowPerf && "backdrop-blur-[8px]",
                   isSelected
                     ? "border-butter bg-butter/[0.16] text-butter"
@@ -274,7 +314,7 @@ function WhyStageFrame({
                     : "border-cream/[0.28] bg-ink/50 text-cream/75 hover:border-cream/55 hover:text-cream"
                 )}
               >
-                0{i + 1} · {it.mot}
+                0{i + 1} · {it.mot[lang]}
               </button>
             );
           })}
@@ -383,17 +423,28 @@ function SpeciesShowcaseSection({
   lang,
 }: SpeciesShowcaseSectionProps) {
   const isVi = lang === "vi";
+  const { isDark } = useTheme();
   const { tier, isTouch, isReducedMotion } = useDeviceTier();
   const isLowPerf = tier === "low" || tier === "reduced-motion" || isReducedMotion;
   const [hoveredFanIdx, setHoveredFanIdx] = useState<number | null>(null);
   const [lockedFanIdx, setLockedFanIdx] = useState<number | null>(null);
   const [mobileActiveIdx, setMobileActiveIdx] = useState(0);
   const mobileTrackRef = useRef<HTMLDivElement>(null);
+  const mobileScrollRafRef = useRef<number | null>(null);
   const lastPointerRef = useRef<{ x: number; y: number; t: number }>({
     x: 0,
     y: 0,
     t: 0,
   });
+
+  useEffect(() => {
+    return () => {
+      if (mobileScrollRafRef.current !== null) {
+        window.cancelAnimationFrame(mobileScrollRafRef.current);
+        mobileScrollRafRef.current = null;
+      }
+    };
+  }, []);
 
   const handleTrackPointerMove = (e: React.PointerEvent<HTMLElement>) => {
     lastPointerRef.current = {
@@ -432,51 +483,56 @@ function SpeciesShowcaseSection({
   };
 
   const handleMobileTrackScroll = () => {
-    const track = mobileTrackRef.current;
-    if (!track) return;
-    const slides = Array.from(
-      track.querySelectorAll<HTMLElement>("[data-species-slide]")
-    );
-    if (slides.length === 0) return;
-    const center = track.scrollLeft + track.clientWidth / 2;
-    let closest = 0;
-    let minDist = Infinity;
-    slides.forEach((slide, i) => {
-      const slideCenter = slide.offsetLeft + slide.offsetWidth / 2;
-      const dist = Math.abs(slideCenter - center);
-      if (dist < minDist) {
-        minDist = dist;
-        closest = i;
+    if (mobileScrollRafRef.current !== null) return;
+    mobileScrollRafRef.current = window.requestAnimationFrame(() => {
+      mobileScrollRafRef.current = null;
+      const track = mobileTrackRef.current;
+      if (!track) return;
+      const slides = track.querySelectorAll<HTMLElement>("[data-species-slide]");
+      if (slides.length === 0) return;
+      const center = track.scrollLeft + track.clientWidth / 2;
+      let closest = 0;
+      let minDist = Infinity;
+      for (let i = 0; i < slides.length; i += 1) {
+        const slide = slides[i];
+        const slideCenter = slide.offsetLeft + slide.offsetWidth / 2;
+        const dist = Math.abs(slideCenter - center);
+        if (dist < minDist) {
+          minDist = dist;
+          closest = i;
+        }
       }
+      setMobileActiveIdx((prev) => (prev === closest ? prev : closest));
     });
-    setMobileActiveIdx(closest);
   };
-
-  const isButterCard = (bg: string) => bg.toLowerCase() === "#fff0a6";
 
   return (
     <>
       <section
         id="pour-qui"
         onPointerMove={!isTouch && !isLowPerf ? handleTrackPointerMove : undefined}
-        className="scroll-mt-24 w-full border-t py-24 md:py-[140px] overflow-x-clip bg-taupe/45 border-ink/[0.16] dark:bg-night-surface dark:border-cream/[0.16]"
+        className="scroll-mt-24 w-full sticker-band-paper-2 sticker-dashed-y py-24 md:py-[140px] overflow-x-clip"
       >
         <div className="max-w-site mx-auto px-5 md:px-14">
+          <motion.div
+            initial={isLowPerf ? false : { opacity: 0.001, y: 12 }}
+            animate={isLowPerf ? { opacity: 1, y: 0 } : undefined}
+            whileInView={isLowPerf ? undefined : { opacity: 1, y: 0 }}
+            viewport={isLowPerf ? undefined : VIEWPORT}
+            transition={
+              isLowPerf
+                ? { duration: 0 }
+                : { duration: 0.85, delay: 0, ease: EASE }
+            }
+            className="flex items-center justify-between mb-6"
+          >
+            <span className={EYEBROW_CLASS}>{copy.whoEyebrow}</span>
+            <span className={EYEBROW_CLASS}>
+              {getChapterDisplayNum("pour-qui")}
+            </span>
+          </motion.div>
+
           <div className="flex flex-col items-center text-center gap-4 mb-12 md:mb-16">
-            <motion.span
-              initial={isLowPerf ? false : { opacity: 0.001, y: 12 }}
-              animate={isLowPerf ? { opacity: 1, y: 0 } : undefined}
-              whileInView={isLowPerf ? undefined : { opacity: 1, y: 0 }}
-              viewport={isLowPerf ? undefined : VIEWPORT}
-              transition={
-                isLowPerf
-                  ? { duration: 0 }
-                  : { duration: 0.85, delay: 0, ease: EASE }
-              }
-              className={EYEBROW_CLASS}
-            >
-              {copy.whoEyebrow}
-            </motion.span>
             <ScrollWordReveal
               as="h2"
               text={copy.whoTitle}
@@ -508,13 +564,10 @@ function SpeciesShowcaseSection({
               <div className="relative w-[1210px] h-[630px] shrink-0 lg:scale-[0.84] xl:scale-[0.94] 2xl:scale-100 origin-top">
                 {copy.fanCards.map((card, i) => {
                   const slotTops = [48, 12, 0, 12, 48];
-                  const tone = cardToneClasses(card.bg, card.dark);
+                  const tone = cardToneClasses(card as CardSurfaceInput);
                   const isCardActive = activeDesktopIdx === i;
-                  const stickerShadowClass = isButterCard(card.bg)
-                    ? "border-[1.5px] border-ink shadow-[5px_5px_0_#111622] hover:shadow-[7px_7px_0_#111622]"
-                    : card.dark
-                    ? "border-[1.5px] border-ink shadow-[5px_5px_0_#111622] dark:border-cream/55 dark:shadow-[5px_5px_0_rgba(255,240,166,0.78)]"
-                    : "border-[1.5px] border-ink/85 shadow-[5px_5px_0_#111622] dark:border-cream/55 dark:shadow-[5px_5px_0_rgba(255,240,166,0.78)]";
+                  const stickerShadowClass =
+                    "sticker-diecut hover:shadow-[0_0_0_2px_var(--sticker-shadow),8px_8px_0_var(--sticker-shadow)]";
                   const spec = SPECIES_IMAGE_SPECS[card.img] ?? {
                     width: 760,
                     height: 1013,
@@ -650,20 +703,17 @@ function SpeciesShowcaseSection({
                     key={card.num}
                     type="button"
                     onClick={(e) => {
-                      fireSakugaTabSwitch(
-                        e.currentTarget,
-                        document.documentElement.dataset.theme === "dark"
-                      );
+                      fireSakugaTabSwitch(e.currentTarget, isDark);
                       setLockedFanIdx((prev) => (prev === i ? null : i));
                     }}
                     onMouseEnter={() => setHoveredFanIdx(i)}
                     onMouseLeave={() => setHoveredFanIdx(null)}
                     aria-pressed={lockedFanIdx === i}
                     className={cn(
-                      "px-3.5 py-1.5 rounded-full border font-mono text-[11px] uppercase tracking-eyebrow transition-[colors,transform] duration-200 cursor-pointer active:scale-x-[1.06] active:scale-y-[0.92] focus-ring",
+                      "px-3.5 py-1.5 rounded-full font-mono text-[11px] uppercase tracking-eyebrow transition-[color,background-color,border-color,transform] duration-200 cursor-pointer active:scale-x-[1.06] active:scale-y-[0.92] focus-ring",
                       isSelected
-                        ? "theme-butter-card bg-butter text-ink border-ink/85 shadow-[2px_2px_0_#111622]"
-                        : "bg-surface/80 text-fg/80 border-fg/20 hover:bg-surface"
+                        ? "sticker-pill bg-[var(--sticker-butter)] text-[var(--sticker-ink)]"
+                        : "border-2 border-[var(--sticker-edge)] bg-[var(--sticker-paper-3)] text-[var(--sticker-ink-2)] hover:text-[var(--sticker-ink)]"
                     )}
                   >
                     {card.num} {card.title}
@@ -682,18 +732,15 @@ function SpeciesShowcaseSection({
                     key={card.num}
                     type="button"
                     onClick={(e) => {
-                      fireSakugaTabSwitch(
-                        e.currentTarget,
-                        document.documentElement.dataset.theme === "dark"
-                      );
+                      fireSakugaTabSwitch(e.currentTarget, isDark);
                       scrollToMobileCard(i);
                     }}
                     aria-pressed={isActive}
                     className={cn(
-                      "px-3 py-1.5 rounded-full border font-mono text-[11px] uppercase tracking-eyebrow transition-[colors,transform] duration-200 cursor-pointer active:scale-x-[1.06] active:scale-y-[0.92] focus-ring",
+                      "px-3 py-1.5 rounded-full font-mono text-[11px] uppercase tracking-eyebrow transition-[color,background-color,border-color,transform] duration-200 cursor-pointer active:scale-x-[1.06] active:scale-y-[0.92] focus-ring",
                       isActive
-                        ? "theme-butter-card bg-butter text-ink border-ink/85 shadow-[2px_2px_0_#111622]"
-                        : "bg-surface/85 text-fg/80 border-fg/20"
+                        ? "sticker-pill bg-[var(--sticker-butter)] text-[var(--sticker-ink)]"
+                        : "border-2 border-[var(--sticker-edge)] bg-[var(--sticker-paper-3)] text-[var(--sticker-ink-2)]"
                     )}
                   >
                     {card.title}
@@ -708,12 +755,8 @@ function SpeciesShowcaseSection({
               className="flex gap-4 overflow-x-auto snap-x snap-mandatory no-scrollbar -mx-5 px-5 pb-4"
             >
               {copy.fanCards.map((card, i) => {
-                const tone = cardToneClasses(card.bg, card.dark);
-                const mobileStickerClass = isButterCard(card.bg)
-                  ? "border-[1.5px] border-ink shadow-[4px_4px_0_#111622]"
-                  : card.dark
-                  ? "border-[1.5px] border-ink shadow-[4px_4px_0_#111622] dark:border-cream/55 dark:shadow-[4px_4px_0_rgba(255,240,166,0.78)]"
-                  : "border-[1.5px] border-ink/85 shadow-[4px_4px_0_#111622] dark:border-cream/55 dark:shadow-[4px_4px_0_rgba(255,240,166,0.78)]";
+                const tone = cardToneClasses(card as CardSurfaceInput);
+                const mobileStickerClass = "sticker-diecut-sm";
                 const spec = SPECIES_IMAGE_SPECS[card.img] ?? {
                   width: 760,
                   height: 1013,
@@ -816,7 +859,7 @@ function SpeciesShowcaseSection({
                 onClick={() => scrollToMobileCard(mobileActiveIdx + 1)}
                 disabled={mobileActiveIdx >= copy.fanCards.length - 1}
                 aria-label={isVi ? "Loài tiếp theo" : "Next species"}
-                className="w-10 h-10 rounded-full border studio-hairline-strong flex items-center justify-center text-fg disabled:opacity-35 cursor-pointer focus-ring"
+                className="w-10 h-10 rounded-full sticker-pill sticker-surface-card flex items-center justify-center text-[var(--sticker-ink)] disabled:opacity-35 cursor-pointer focus-ring"
               >
                 <ChevronRight className="w-4 h-4" aria-hidden="true" />
               </button>
@@ -832,6 +875,7 @@ function SpeciesShowcaseSection({
       >
         <WhyShowcaseStage lang={lang} />
 
+        <div className="sticker-band-paper w-full">
         <div className="w-full max-w-site mx-auto px-5 md:px-14 py-24 md:py-[140px]">
           <motion.div
             initial={isLowPerf ? false : { opacity: 0.001, y: 12 }}
@@ -844,7 +888,9 @@ function SpeciesShowcaseSection({
             className="flex items-center justify-between mb-8"
           >
             <span className={EYEBROW_CLASS}>{copy.resultEyebrow}</span>
-            <span className={EYEBROW_CLASS}>(004)</span>
+            <span className={EYEBROW_CLASS}>
+              {getChapterDisplayNum("pourquoi")}
+            </span>
           </motion.div>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end mb-14 md:mb-20">
@@ -898,7 +944,7 @@ function SpeciesShowcaseSection({
                   fireSakugaImageHover(e.currentTarget, speed, dir);
                 }}
                 data-cursor-kind="inspect"
-                className="group relative w-full h-full rounded-2xl overflow-hidden bg-surface-alt border-[1.5px] border-ink/85 shadow-[4px_4px_0_#111622] dark:border-cream/55 dark:shadow-[4px_4px_0_rgba(255,240,166,0.78)]"
+                className="group relative w-full h-full rounded-2xl overflow-hidden sticker-surface-card sticker-diecut"
               >
                 <img
                   src="/images/result-01.webp"
@@ -939,15 +985,15 @@ function SpeciesShowcaseSection({
               <motion.div
                 whileHover={isLowPerf ? undefined : { scale: 0.985 }}
                 transition={{ duration: 0.45, ease: EASE }}
-                className="theme-butter-card w-full h-full rounded-2xl bg-butter border-[1.5px] border-ink shadow-[4px_4px_0_#111622] p-6 flex flex-col justify-between gap-4"
+                className="w-full h-full rounded-2xl sticker-band-warm sticker-diecut p-6 flex flex-col justify-between gap-4"
               >
-                <span className="font-mono text-[11px] md:text-xs desktop:text-[13px] uppercase tracking-eyebrow text-ink/70">
+                <span className="font-mono text-[11px] md:text-xs desktop:text-[13px] uppercase tracking-eyebrow text-[var(--sticker-muted)]">
                   {copy.resultCards[0].num}
                 </span>
                 <div className="flex flex-col gap-3">
                   <h3
                     className={cn(
-                      "font-display font-normal text-ink",
+                      "font-display font-normal text-[var(--sticker-ink)]",
                       isVi
                         ? "text-[20px] md:text-[23px] desktop:text-[22px] leading-[1.22] tracking-normal py-[0.03em]"
                         : "text-[23px] md:text-[27px] desktop:text-[25px] leading-[1.12] tracking-[-0.01em]"
@@ -955,7 +1001,7 @@ function SpeciesShowcaseSection({
                   >
                     {copy.resultCards[0].title}
                   </h3>
-                  <p className={cn(BODY_COPY_CLASS, "text-ink/80")}>
+                  <p className={cn(BODY_COPY_CLASS, "text-[var(--sticker-ink-2)]")}>
                     {copy.resultCards[0].desc}
                   </p>
                 </div>
@@ -987,7 +1033,7 @@ function SpeciesShowcaseSection({
                   fireSakugaImageHover(e.currentTarget, speed, dir);
                 }}
                 data-cursor-kind="inspect"
-                className="group relative w-full h-full rounded-2xl overflow-hidden bg-surface-alt border-[1.5px] border-ink/85 shadow-[4px_4px_0_#111622] dark:border-cream/55 dark:shadow-[4px_4px_0_rgba(255,240,166,0.78)]"
+                className="group relative w-full h-full rounded-2xl overflow-hidden sticker-surface-card sticker-diecut"
               >
                 <img
                   src="/images/result-02.webp"
@@ -1028,13 +1074,15 @@ function SpeciesShowcaseSection({
               <motion.div
                 whileHover={isLowPerf ? undefined : { scale: 0.985 }}
                 transition={{ duration: 0.45, ease: EASE }}
-                className="w-full h-full rounded-2xl border-[1.5px] p-6 flex flex-col justify-between gap-4 bg-surface-alt border-ink/85 shadow-[4px_4px_0_#111622] dark:border-cream/55 dark:shadow-[4px_4px_0_rgba(255,240,166,0.78)] text-fg"
+                className="w-full h-full rounded-2xl p-6 flex flex-col justify-between gap-4 sticker-surface-sky sticker-diecut"
               >
-                <span className={EYEBROW_CLASS}>{copy.resultCards[1].num}</span>
+                <span className="font-mono text-[11px] md:text-xs desktop:text-[13px] uppercase tracking-eyebrow text-[var(--sticker-muted)]">
+                  {copy.resultCards[1].num}
+                </span>
                 <div className="flex flex-col gap-3">
                   <h3
                     className={cn(
-                      "font-display font-normal text-fg",
+                      "font-display font-normal text-[var(--sticker-ink)]",
                       isVi
                         ? "text-[20px] md:text-[23px] desktop:text-[22px] leading-[1.22] tracking-normal py-[0.03em]"
                         : "text-[23px] md:text-[27px] desktop:text-[25px] leading-[1.12] tracking-[-0.01em]"
@@ -1042,7 +1090,7 @@ function SpeciesShowcaseSection({
                   >
                     {copy.resultCards[1].title}
                   </h3>
-                  <p className={cn(BODY_COPY_CLASS, "text-fg/80")}>
+                  <p className={cn(BODY_COPY_CLASS, "text-[var(--sticker-ink-2)]")}>
                     {copy.resultCards[1].desc}
                   </p>
                 </div>
@@ -1072,15 +1120,15 @@ function SpeciesShowcaseSection({
               <motion.div
                 whileHover={isLowPerf ? undefined : { scale: 0.985 }}
                 transition={{ duration: 0.45, ease: EASE }}
-                className="w-full h-full rounded-2xl bg-espresso text-cream p-6 flex flex-col justify-between gap-4 border-[1.5px] border-ink shadow-[4px_4px_0_#111622] dark:border-cream/55 dark:shadow-[4px_4px_0_rgba(255,240,166,0.78)]"
+                className="w-full h-full rounded-2xl sticker-surface-coral p-6 flex flex-col justify-between gap-4 sticker-diecut"
               >
-                <span className={CONTACT_EYEBROW_CLASS}>
+                <span className="font-mono text-[11px] md:text-xs desktop:text-[13px] uppercase tracking-eyebrow text-[var(--sticker-muted)]">
                   {copy.resultCards[2].num}
                 </span>
                 <div className="flex flex-col gap-3">
                   <h3
                     className={cn(
-                      "font-display font-normal text-cream",
+                      "font-display font-normal text-[var(--sticker-ink)]",
                       isVi
                         ? "text-[20px] md:text-[23px] desktop:text-[22px] leading-[1.22] tracking-normal py-[0.03em]"
                         : "text-[23px] md:text-[27px] desktop:text-[25px] leading-[1.12] tracking-[-0.01em]"
@@ -1088,7 +1136,7 @@ function SpeciesShowcaseSection({
                   >
                     {copy.resultCards[2].title}
                   </h3>
-                  <p className={cn(BODY_COPY_CLASS, "text-cream/85")}>
+                  <p className={cn(BODY_COPY_CLASS, "text-[var(--sticker-ink-2)]")}>
                     {copy.resultCards[2].desc}
                   </p>
                 </div>
@@ -1120,7 +1168,7 @@ function SpeciesShowcaseSection({
                   fireSakugaImageHover(e.currentTarget, speed, dir);
                 }}
                 data-cursor-kind="inspect"
-                className="group relative w-full h-full rounded-2xl overflow-hidden bg-surface-alt border-[1.5px] border-ink/85 shadow-[4px_4px_0_#111622] dark:border-cream/55 dark:shadow-[4px_4px_0_rgba(255,240,166,0.78)]"
+                className="group relative w-full h-full rounded-2xl overflow-hidden sticker-surface-card sticker-diecut"
               >
                 <img
                   src="/images/result-03.webp"
@@ -1161,13 +1209,15 @@ function SpeciesShowcaseSection({
               <motion.div
                 whileHover={isLowPerf ? undefined : { scale: 0.985 }}
                 transition={{ duration: 0.45, ease: EASE }}
-                className="w-full h-full rounded-2xl border-[1.5px] p-6 flex flex-col justify-between gap-4 bg-white border-ink/85 shadow-[4px_4px_0_#111622] text-ink dark:bg-night-surface dark:border-cream/55 dark:shadow-[4px_4px_0_rgba(255,240,166,0.78)] dark:text-cream"
+                className="w-full h-full rounded-2xl p-6 flex flex-col justify-between gap-4 sticker-surface-card sticker-diecut"
               >
-                <span className={EYEBROW_CLASS}>{copy.resultCards[3].num}</span>
+                <span className="font-mono text-[11px] md:text-xs desktop:text-[13px] uppercase tracking-eyebrow text-[var(--sticker-muted)]">
+                  {copy.resultCards[3].num}
+                </span>
                 <div className="flex flex-col gap-3">
                   <h3
                     className={cn(
-                      "font-display font-normal text-fg",
+                      "font-display font-normal text-[var(--sticker-ink)]",
                       isVi
                         ? "text-[20px] md:text-[23px] desktop:text-[22px] leading-[1.22] tracking-normal py-[0.03em]"
                         : "text-[23px] md:text-[27px] desktop:text-[25px] leading-[1.12] tracking-[-0.01em]"
@@ -1175,7 +1225,7 @@ function SpeciesShowcaseSection({
                   >
                     {copy.resultCards[3].title}
                   </h3>
-                  <p className={cn(BODY_COPY_CLASS, "text-fg/80")}>
+                  <p className={cn(BODY_COPY_CLASS, "text-[var(--sticker-ink-2)]")}>
                     {copy.resultCards[3].desc}
                   </p>
                 </div>
@@ -1207,7 +1257,7 @@ function SpeciesShowcaseSection({
                   fireSakugaImageHover(e.currentTarget, speed, dir);
                 }}
                 data-cursor-kind="inspect"
-                className="group relative w-full h-full rounded-2xl overflow-hidden bg-surface-alt border-[1.5px] border-ink/85 shadow-[4px_4px_0_#111622] dark:border-cream/55 dark:shadow-[4px_4px_0_rgba(255,240,166,0.78)]"
+                className="group relative w-full h-full rounded-2xl overflow-hidden sticker-surface-card sticker-diecut"
               >
                 <img
                   src="/images/result-04.webp"
@@ -1225,6 +1275,7 @@ function SpeciesShowcaseSection({
               </motion.div>
             </motion.div>
           </div>
+        </div>
         </div>
       </section>
     </>

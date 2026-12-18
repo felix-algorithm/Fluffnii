@@ -368,7 +368,7 @@ export const LEGAL_COPY: Record<Lang, LegalLocaleCopy> = {
         num: "(004)",
         title: "PERSONAL DATA & PRIVACY",
         paragraphs: [
-          "When you fill out the quote form, we collect your name or handle, character species, email address, selected commission items, and project notes. If you add them, we also receive your optional phone number, social or DM handle, and ref sheet link.",
+          "When you fill out the quote form, we collect your name or handle, character species, email address, ref sheet link, selected commission items, and project notes. If you choose to add them, we also receive your optional phone number and social or DM handle.",
           "We only use those details to review your character design and send back a quote for your suit or bundled accessories. Your details are never sold or passed to outside marketers, and we only keep them while handling your inquiry.",
           "If you want to review what you sent or have us update or delete it, email FluffNii.furries@gmail.com anytime.",
         ],
@@ -377,7 +377,8 @@ export const LEGAL_COPY: Record<Lang, LegalLocaleCopy> = {
         num: "(005)",
         title: "COOKIES & STORAGE",
         paragraphs: [
-          "We do not run ad trackers or analytics cookies here. Browser storage only handles basic site state: remembering your EN/VI language choice and keeping your quote draft, plus skipping the intro shutter during the same visit.",
+          "We do not run ad trackers or analytics cookies here. Your browser only stores basic site state locally: localStorage keys fluffnii-lang (EN/VI language), fluffnii-theme (Light/Dark theme), and fluffnii-sakuga-sfx (sound effects toggle), plus sessionStorage keys fluffnii-contact-draft (your quote draft), fluffnii-intro-seen (skipping the intro shutter), and fluffnii-scroll-target (scrolling to the right home section after switching pages).",
+          "When spam protection is active on the quote form, the page loads Google reCAPTCHA v3 from Google's servers. That script may store or read its own verification data under Google's Privacy Policy and Terms of Service.",
         ],
       },
       {
@@ -421,7 +422,7 @@ export const LEGAL_COPY: Record<Lang, LegalLocaleCopy> = {
         num: "(004)",
         title: "DỮ LIỆU CÁ NHÂN & QUYỀN RIÊNG TƯ",
         paragraphs: [
-          "Khi bạn gửi form yêu cầu báo giá, mình sẽ nhận được tên hoặc nickname, loài nhân vật, email, các hạng mục bạn chọn và phần ghi chú dự án, kèm số điện thoại, tài khoản MXH/DM và link ref sheet nếu bạn tự điền thêm.",
+          "Khi bạn gửi form yêu cầu báo giá, mình sẽ nhận được tên hoặc nickname, loài nhân vật, email, link ref sheet, các hạng mục bạn chọn và phần ghi chú dự án. Nếu bạn điền thêm, form cũng gửi kèm số điện thoại hoặc tài khoản MXH/DM (hai mục này không bắt buộc).",
           "Mình chỉ dùng những thông tin này để xem kỹ thiết kế nhân vật, tính báo giá fursuit hoặc phụ kiện gửi kèm rồi trả lời cho bạn. Xưởng không bán hay chia sẻ thông tin cho bên thứ ba, và chỉ giữ lại trong thời gian trao đổi đơn.",
           "Cần xem lại thông tin đã gửi hoặc nhờ mình chỉnh sửa, xóa bỏ dữ liệu, bạn cứ nhắn tới FluffNii.furries@gmail.com bất cứ lúc nào.",
         ],
@@ -430,7 +431,8 @@ export const LEGAL_COPY: Record<Lang, LegalLocaleCopy> = {
         num: "(005)",
         title: "COOKIE & LƯU TRỮ TRÌNH DUYỆT",
         paragraphs: [
-          "Trang web không gắn cookie quảng cáo hay công cụ theo dõi hành vi. Trình duyệt chỉ lưu vài thiết lập cơ bản để nhớ ngôn ngữ EN/VI bạn chọn, giữ tạm nội dung form báo giá đang gõ dở và không chạy lại màn hình mở đầu trong cùng phiên truy cập.",
+          "Trang web không gắn cookie quảng cáo hay công cụ theo dõi hành vi. Trình duyệt chỉ lưu cục bộ vài thiết lập cơ bản: localStorage gồm fluffnii-lang (ngôn ngữ EN/VI), fluffnii-theme (giao diện Sáng/Tối) và fluffnii-sakuga-sfx (bật/tắt âm thanh hiệu ứng), cùng sessionStorage gồm fluffnii-contact-draft (nháp form báo giá đang gõ), fluffnii-intro-seen (bỏ qua màn hình mở đầu trong phiên) và fluffnii-scroll-target (cuộn tới đúng mục khi chuyển từ trang phụ về trang chủ).",
+          "Khi bật bảo vệ chống spam trên form báo giá, trang sẽ tải script Google reCAPTCHA v3 từ máy chủ Google. Script bên thứ ba này có thể đọc hoặc lưu dữ liệu xác thực riêng theo Chính sách quyền riêng tư và Điều khoản của Google.",
         ],
       },
       {

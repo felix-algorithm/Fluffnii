@@ -1,6 +1,6 @@
 @echo off
 cd /d "%~dp0"
-title Studio Gioia - Local Server
+title FluffNii Studio - Local Server
 
 if not exist "node_modules" (
     echo Installing dependencies...

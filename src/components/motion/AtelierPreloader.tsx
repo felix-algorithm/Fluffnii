@@ -3,6 +3,7 @@
 import React, { useEffect, useId, useRef, useState } from "react";
 import gsap from "gsap";
 import { useSmoothScroll } from "@/lib/smoothScroll";
+import { INTRO_SEEN_KEY } from "@/lib/motionTokens";
 import { cn } from "@/lib/cn";
 
 declare global {
@@ -11,27 +12,23 @@ declare global {
   }
 }
 
-const INTRO_SEEN_KEY = "fluffnii-intro-seen";
 const LOGO_SRC = "/images/logo-minni-blue.png";
+const PRELOADER_LOCK_TOKEN = "atelier-preloader";
 
 export interface AtelierPreloaderProps {
-  /** Kept for API compatibility */
-  durationMs?: number;
-  label?: string;
-  telemetry?: string;
-  subtitle?: string;
   onComplete?: () => void;
 }
 
 /**
  * Animated 敏妮 cat-and-bear negative-space logo intro ("Mèo nhảy ngủ").
  * Clean mark only (no caption, progress bar, or skip chrome), runs once per session
- * via `fluffnii-intro-seen`, and dispatches `gioia:clic` when revealing the page.
+ * via `INTRO_SEEN_KEY`, and dispatches `gioia:clic` when revealing the page.
  */
 export default function AtelierPreloader({
   onComplete,
 }: AtelierPreloaderProps) {
   const uid = useId().replace(/:/g, "");
+  const sharedLogoId = `${uid}-shared-logo`;
   const clipNoseId = `${uid}-clip-nose`;
   const clipMiniBearId = `${uid}-clip-minibear`;
   const clipChar1Id = `${uid}-clip-char1`;
@@ -39,7 +36,7 @@ export default function AtelierPreloader({
   const clipSparkleId = `${uid}-clip-sparkle`;
   const isolateCatId = `${uid}-isolate-cat`;
 
-  const { stop, start } = useSmoothScroll();
+  const { lockScroll, unlockScroll } = useSmoothScroll();
   const [visible, setVisible] = useState(true);
   const [locked, setLocked] = useState(false);
 
@@ -87,7 +84,7 @@ export default function AtelierPreloader({
     const prevOverflow = html.style.overflow;
     html.style.overflow = "hidden";
     window.__gioiaClic = false;
-    stop();
+    lockScroll(PRELOADER_LOCK_TOKEN);
 
     let cancelled = false;
     let finished = false;
@@ -100,7 +97,7 @@ export default function AtelierPreloader({
       finished = true;
       setLocked(true);
       html.style.overflow = prevOverflow;
-      start();
+      unlockScroll(PRELOADER_LOCK_TOKEN);
       window.__gioiaClic = true;
       window.dispatchEvent(new CustomEvent("gioia:clic"));
       onCompleteRef.current?.();
@@ -152,7 +149,6 @@ export default function AtelierPreloader({
 
       tl = gsap.timeline({ onComplete: finalize });
 
-      // 1. Bear nose + handwritten 敏妮 appear at center
       tl.to(layerNose, {
         scale: 1,
         opacity: 1,
@@ -170,7 +166,6 @@ export default function AtelierPreloader({
           },
           "-=0.2"
         )
-        // 2. Cat drops from above onto the bear head with soft squash & stretch
         .to(
           layerCat,
           {
@@ -202,7 +197,6 @@ export default function AtelierPreloader({
           duration: 0.22,
           ease: "elastic.out(1, 0.5)",
         })
-        // 3. Mini bear badge & sparkle pop in, brief hold, then smooth fade into page
         .to(
           layerMiniBear,
           {
@@ -260,9 +254,9 @@ export default function AtelierPreloader({
       if (waitTimer) window.clearTimeout(waitTimer);
       tl?.kill();
       html.style.overflow = prevOverflow;
-      start();
+      unlockScroll(PRELOADER_LOCK_TOKEN);
     };
-  }, [start, stop]);
+  }, [lockScroll, unlockScroll]);
 
   if (!visible) return null;
 
@@ -276,7 +270,7 @@ export default function AtelierPreloader({
         data-atelier-preloader="true"
         aria-hidden="true"
         className={cn(
-          "fixed inset-0 z-[9999] flex items-center justify-center overflow-hidden select-none bg-white dark:bg-[#0f1522]",
+          "fixed inset-0 z-[9999] flex items-center justify-center overflow-hidden select-none bg-[var(--sticker-paper)]",
           locked ? "pointer-events-none" : "pointer-events-auto"
         )}
       >
@@ -284,7 +278,7 @@ export default function AtelierPreloader({
           className="absolute inset-0 pointer-events-none"
           style={{
             background:
-              "radial-gradient(circle at 50% 46%, rgba(101, 178, 255, 0.1) 0%, rgba(101, 178, 255, 0) 60%)",
+              "radial-gradient(circle at 50% 46%, rgba(255, 237, 166, 0.22) 0%, rgba(255, 237, 166, 0) 60%)",
           }}
         />
 
@@ -299,6 +293,15 @@ export default function AtelierPreloader({
             className="w-full h-full block overflow-visible"
           >
             <defs>
+              <image
+                id={sharedLogoId}
+                href={LOGO_SRC}
+                x="0"
+                y="0"
+                width="1000"
+                height="1000"
+                preserveAspectRatio="xMidYMid meet"
+              />
               <clipPath id={clipNoseId}>
                 <rect x="410" y="445" width="205" height="185" />
               </clipPath>
@@ -329,14 +332,7 @@ export default function AtelierPreloader({
               mask={`url(#${isolateCatId})`}
               style={{ transformOrigin: "500px 440px" }}
             >
-              <image
-                href={LOGO_SRC}
-                x="0"
-                y="0"
-                width="1000"
-                height="1000"
-                preserveAspectRatio="xMidYMid meet"
-              />
+              <use href={`#${sharedLogoId}`} />
             </g>
 
             <g
@@ -344,36 +340,15 @@ export default function AtelierPreloader({
               clipPath={`url(#${clipNoseId})`}
               style={{ transformOrigin: "508px 538px" }}
             >
-              <image
-                href={LOGO_SRC}
-                x="0"
-                y="0"
-                width="1000"
-                height="1000"
-                preserveAspectRatio="xMidYMid meet"
-              />
+              <use href={`#${sharedLogoId}`} />
             </g>
 
             <g ref={layerChar1Ref} clipPath={`url(#${clipChar1Id})`}>
-              <image
-                href={LOGO_SRC}
-                x="0"
-                y="0"
-                width="1000"
-                height="1000"
-                preserveAspectRatio="xMidYMid meet"
-              />
+              <use href={`#${sharedLogoId}`} />
             </g>
 
             <g ref={layerChar2Ref} clipPath={`url(#${clipChar2Id})`}>
-              <image
-                href={LOGO_SRC}
-                x="0"
-                y="0"
-                width="1000"
-                height="1000"
-                preserveAspectRatio="xMidYMid meet"
-              />
+              <use href={`#${sharedLogoId}`} />
             </g>
 
             <g
@@ -381,14 +356,7 @@ export default function AtelierPreloader({
               clipPath={`url(#${clipMiniBearId})`}
               style={{ transformOrigin: "342px 744px" }}
             >
-              <image
-                href={LOGO_SRC}
-                x="0"
-                y="0"
-                width="1000"
-                height="1000"
-                preserveAspectRatio="xMidYMid meet"
-              />
+              <use href={`#${sharedLogoId}`} />
             </g>
 
             <g
@@ -396,14 +364,7 @@ export default function AtelierPreloader({
               clipPath={`url(#${clipSparkleId})`}
               style={{ transformOrigin: "663px 702px" }}
             >
-              <image
-                href={LOGO_SRC}
-                x="0"
-                y="0"
-                width="1000"
-                height="1000"
-                preserveAspectRatio="xMidYMid meet"
-              />
+              <use href={`#${sharedLogoId}`} />
             </g>
           </svg>
         </div>

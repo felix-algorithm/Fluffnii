@@ -3,18 +3,19 @@
 import React, { useRef } from "react";
 import { motion, useInView } from "framer-motion";
 import { useLang } from "@/components/LanguageProvider";
+import { useDeviceTier } from "@/lib/deviceTier";
 import type { HomeLocaleCopy } from "@/lib/homeCopy";
+import {
+  EASE,
+  EYEBROW_CLASS,
+  VIEWPORT,
+  getChapterDisplayNum,
+} from "@/lib/motionTokens";
 import { cn } from "@/lib/cn";
 
 export interface MethodSectionProps {
   copy: HomeLocaleCopy;
 }
-
-const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
-const VIEWPORT = { once: true, amount: 0.15 } as const;
-
-const EYEBROW_CLASS =
-  "font-mono text-[11px] md:text-xs desktop:text-[13px] uppercase tracking-eyebrow text-fg/70";
 
 const METHOD_IMAGE_FOCAL: Record<string, string> = {
   "/images/method-01.webp": "50% 35%",
@@ -28,12 +29,14 @@ function WordReveal({
   staggerDelay = 0.05,
   yOffset = 40,
   threshold = 0.3,
+  reducedMotion = false,
 }: {
   text: string | string[];
   className?: string;
   staggerDelay?: number;
   yOffset?: number;
   threshold?: number;
+  reducedMotion?: boolean;
 }) {
   const ref = useRef<HTMLHeadingElement>(null);
   const inView = useInView(ref, { once: true, amount: threshold });
@@ -49,20 +52,22 @@ function WordReveal({
           <React.Fragment key={li}>
             {li > 0 && <br />}
             {words.map((word, wi) => {
-              const delay = wordIdx * staggerDelay;
+              const delay = reducedMotion ? 0 : wordIdx * staggerDelay;
               wordIdx += 1;
               return (
                 <React.Fragment key={`${li}-${wi}`}>
                   <motion.span
                     style={{ display: "inline-block" }}
-                    initial={{ opacity: 0.001, y: yOffset }}
+                    initial={
+                      reducedMotion ? false : { opacity: 0.001, y: yOffset }
+                    }
                     animate={
-                      inView
+                      reducedMotion || inView
                         ? { opacity: 1, y: 0 }
                         : { opacity: 0.001, y: yOffset }
                     }
                     transition={{
-                      duration: 0.9,
+                      duration: reducedMotion ? 0 : 0.9,
                       delay,
                       ease: EASE,
                     }}
@@ -82,27 +87,30 @@ function WordReveal({
 
 function MethodSection({ copy }: MethodSectionProps) {
   const { lang } = useLang();
+  const { isReducedMotion } = useDeviceTier();
   const isVi = lang === "vi";
 
   return (
     <section
       id="methode"
-      className="scroll-mt-24 w-full max-w-site mx-auto px-5 md:px-14 py-24 md:py-[140px] border-t border-fg/[0.16]"
+      className="scroll-mt-24 w-full sticker-band-paper sticker-dashed-t"
     >
+      <div className="max-w-site mx-auto px-5 md:px-14 py-24 md:py-[140px]">
       <motion.div
-        initial={{ opacity: 0, y: 12 }}
+        initial={isReducedMotion ? false : { opacity: 0, y: 12 }}
         whileInView={{ opacity: 1, y: 0 }}
         viewport={VIEWPORT}
-        transition={{ duration: 0.9, delay: 0, ease: EASE }}
+        transition={{ duration: isReducedMotion ? 0 : 0.9, delay: 0, ease: EASE }}
         className="flex items-center justify-between mb-8"
       >
         <span className={EYEBROW_CLASS}>{copy.methodEyebrow}</span>
-        <span className={EYEBROW_CLASS}>(005)</span>
+        <span className={EYEBROW_CLASS}>{getChapterDisplayNum("methode")}</span>
       </motion.div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end mb-16">
         <WordReveal
           text={copy.methodTitle}
+          reducedMotion={isReducedMotion}
           className={cn(
             "lg:col-span-7 font-display font-normal text-fg",
             isVi
@@ -111,10 +119,10 @@ function MethodSection({ copy }: MethodSectionProps) {
           )}
         />
         <motion.p
-          initial={{ opacity: 0, y: 16 }}
+          initial={isReducedMotion ? false : { opacity: 0, y: 16 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={VIEWPORT}
-          transition={{ duration: 0.9, delay: 0, ease: EASE }}
+          transition={{ duration: isReducedMotion ? 0 : 0.9, delay: 0, ease: EASE }}
           className="lg:col-span-5 font-sans font-medium text-[17px] md:text-[18px] leading-[1.6] text-ink/70 dark:text-cream/75"
         >
           {copy.methodDesc}
@@ -123,27 +131,20 @@ function MethodSection({ copy }: MethodSectionProps) {
 
       <div className="flex flex-col gap-10">
         {copy.methodSteps.map((step) => {
-          const isButterStep = step.bg.toLowerCase() === "#fff0a6";
+          const stepWithTone = step as typeof step & { tone?: string };
+          const normalizedBg = step.bg.trim().toLowerCase();
+          const isButterStep =
+            stepWithTone.tone === "butter" ||
+            normalizedBg === "#fff0a6" ||
+            normalizedBg === "var(--sticker-butter)";
           const cardClasses = isButterStep
-            ? "theme-butter-card bg-butter border-ink/[0.16] text-ink"
-            : step.dark
-            ? "bg-espresso border-cream/20 text-cream"
-            : "bg-taupe border-ink/[0.16] text-ink dark:bg-night-elevated dark:border-cream/20 dark:text-cream";
-          const metaTextClass = isButterStep
-            ? "text-ink/70"
-            : step.dark
-            ? "text-cream/75"
-            : "text-ink/70 dark:text-cream/75";
-          const descTextClass = isButterStep
-            ? "text-ink/75"
-            : step.dark
-            ? "text-cream/85"
-            : "text-ink/75 dark:text-cream/85";
-          const pillClasses = isButterStep
-            ? "border-ink/20 bg-white/70 dark:bg-cream/75 text-ink"
-            : step.dark
-            ? "border-cream/25 bg-cream/10 text-cream"
-            : "border-ink/20 bg-white/70 text-ink dark:border-cream/25 dark:bg-cream/10 dark:text-cream";
+            ? "sticker-band-warm"
+            : step.dark || stepWithTone.tone === "dark"
+            ? "sticker-surface-coral"
+            : "sticker-surface-sky";
+          const metaTextClass = "text-[var(--sticker-muted)]";
+          const descTextClass = "text-[var(--sticker-ink-2)]";
+          const pillClasses = "sticker-pill bg-[var(--sticker-paper-3)] text-[var(--sticker-ink)]";
 
           const objectPosition = METHOD_IMAGE_FOCAL[step.img] ?? "50% 40%";
 
@@ -152,7 +153,7 @@ function MethodSection({ copy }: MethodSectionProps) {
               key={step.counter}
               style={{ top: `${step.top}px` }}
               className={cn(
-                "lg:sticky rounded-sheet border p-7 sm:p-10 md:p-14 shadow-[0_-10px_40px_rgba(17,22,34,0.06)] dark:shadow-[0_-10px_40px_rgba(0,0,0,0.45)]",
+                "lg:sticky rounded-sheet sticker-diecut p-7 sm:p-10 md:p-14",
                 cardClasses
               )}
             >
@@ -214,7 +215,7 @@ function MethodSection({ copy }: MethodSectionProps) {
                 </div>
 
                 <div className="lg:col-span-5">
-                  <div className="w-full aspect-[4/3] rounded-3xl overflow-hidden bg-black/10">
+                  <div className="w-full aspect-[4/3] rounded-3xl overflow-hidden sticker-photo-frame">
                     <img
                       src={step.img}
                       alt={step.title}
@@ -231,6 +232,7 @@ function MethodSection({ copy }: MethodSectionProps) {
             </div>
           );
         })}
+      </div>
       </div>
     </section>
   );

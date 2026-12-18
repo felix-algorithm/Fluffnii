@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
+import { ROUTE_TITLES } from "@/lib/siteConfig";
 import LegalContent from "./LegalContent";
 
-const TITLE = "Legal Notice & Privacy | FluffNii Studio";
+const TITLE = ROUTE_TITLES["/mentions-legales"].en;
 const DESCRIPTION =
   "Workshop notice, intellectual property rules, and quote inquiry privacy details for FluffNii Studio.";
 

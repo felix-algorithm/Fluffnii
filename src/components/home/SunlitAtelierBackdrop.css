@@ -1,0 +1,151 @@
+.sunlit-atelier-backdrop {
+  --sunlit-stage-bg: rgba(247, 242, 229, 0.92);
+  --sunlit-stage-edge: rgba(31, 19, 11, 0.12);
+  --sunlit-grid-line: rgba(31, 19, 11, 0.05);
+  --sunlit-beam-a: rgba(255, 232, 148, 0.72);
+  --sunlit-beam-b: rgba(255, 204, 178, 0.36);
+  --sunlit-beam-core: rgba(255, 250, 224, 0.88);
+  --sunlit-mullion-shadow: rgba(54, 34, 18, 0.1);
+  --sunlit-leaf-shadow: rgba(64, 41, 22, 0.11);
+  --sunlit-curtain-shadow: rgba(54, 34, 18, 0.08);
+  --sunlit-lamp-glow: rgba(255, 232, 148, 0.42);
+
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--sunlit-stage-bg);
+  border: 1px solid var(--sunlit-stage-edge);
+  border-radius: inherit;
+  pointer-events: none;
+  user-select: none;
+  isolation: isolate;
+  transition: background-color 0.42s ease, border-color 0.35s ease;
+}
+
+html[data-theme="dark"] .sunlit-atelier-backdrop {
+  --sunlit-stage-bg: rgba(24, 20, 14, 0.94);
+  --sunlit-stage-edge: rgba(242, 236, 220, 0.12);
+  --sunlit-grid-line: rgba(242, 236, 220, 0.045);
+  --sunlit-beam-a: rgba(255, 212, 138, 0.17);
+  --sunlit-beam-b: rgba(248, 178, 142, 0.08);
+  --sunlit-beam-core: rgba(255, 226, 172, 0.22);
+  --sunlit-mullion-shadow: rgba(12, 9, 5, 0.56);
+  --sunlit-leaf-shadow: rgba(10, 8, 4, 0.48);
+  --sunlit-curtain-shadow: rgba(14, 10, 6, 0.38);
+  --sunlit-lamp-glow: rgba(255, 206, 122, 0.26);
+}
+
+.sunlit-paper-grain {
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(circle at 18% 20%, rgba(255, 250, 236, 0.55), transparent 56%),
+    linear-gradient(to right, var(--sunlit-grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--sunlit-grid-line) 1px, transparent 1px);
+  background-size: 100% 100%, 24px 24px, 24px 24px;
+  opacity: 0.92;
+  transition: opacity 0.4s ease;
+}
+
+html[data-theme="dark"] .sunlit-paper-grain {
+  background-image:
+    radial-gradient(circle at 65% 58%, var(--sunlit-lamp-glow), transparent 56%),
+    linear-gradient(to right, var(--sunlit-grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--sunlit-grid-line) 1px, transparent 1px);
+}
+
+.sunlit-desk-lamp-pool {
+  position: absolute;
+  right: -12%;
+  bottom: -16%;
+  width: 84%;
+  height: 84%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(255, 234, 152, 0.48) 0%,
+    rgba(255, 198, 168, 0.2) 42%,
+    rgba(255, 198, 168, 0.05) 62%,
+    transparent 76%
+  );
+  opacity: 0.72;
+  transition: opacity 0.5s ease;
+}
+
+html[data-theme="dark"] .sunlit-desk-lamp-pool {
+  background: radial-gradient(
+    circle,
+    rgba(255, 208, 128, 0.32) 0%,
+    rgba(246, 164, 124, 0.14) 44%,
+    rgba(246, 164, 124, 0.04) 64%,
+    transparent 76%
+  );
+  opacity: 0.95;
+}
+
+.sunlit-atelier-static .sunlit-desk-lamp-pool {
+  opacity: 0.85;
+}
+
+.sunlit-window-shafts {
+  position: absolute;
+  inset: -18%;
+  will-change: transform;
+  transform-origin: 20% 15%;
+}
+
+.sunlit-window-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.sunlit-curtain-wrap {
+  position: absolute;
+  top: -10%;
+  left: -12%;
+  width: 72%;
+  height: 118%;
+  will-change: transform;
+  transform-origin: 20% 0%;
+  opacity: 0.86;
+}
+
+.sunlit-botanical-wrap {
+  position: absolute;
+  top: -12%;
+  left: -6%;
+  width: 82%;
+  height: 92%;
+  will-change: transform;
+  transform-origin: 12% 16%;
+  opacity: 0.88;
+}
+
+.sunlit-mote-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.sunlit-stage-vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle at 30% 24%,
+    transparent 45%,
+    rgba(48, 30, 16, 0.08) 100%
+  );
+  pointer-events: none;
+}
+
+html[data-theme="dark"] .sunlit-stage-vignette {
+  background: radial-gradient(
+    circle at 52% 48%,
+    transparent 38%,
+    rgba(10, 8, 4, 0.48) 100%
+  );
+}

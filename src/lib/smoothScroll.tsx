@@ -11,15 +11,11 @@ import React, {
 } from "react";
 import { usePathname } from "next/navigation";
 import Lenis from "lenis";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useDeviceTier } from "@/lib/deviceTier";
 import {
   clearUrlHash,
   scrollToSection as nativeScrollToSection,
 } from "@/lib/sectionScroll";
-
-gsap.registerPlugin(ScrollTrigger);
 
 export interface SmoothScrollOptions {
   offset?: number;
@@ -35,6 +31,8 @@ export interface SmoothScrollContextValue {
     options?: SmoothScrollOptions
   ) => void;
   scrollToSection: (sectionId: string, options?: SmoothScrollOptions) => void;
+  lockScroll: (token?: string) => void;
+  unlockScroll: (token?: string) => void;
   stop: () => void;
   start: () => void;
   refresh: () => void;
@@ -62,21 +60,19 @@ const DEFAULT_CONTEXT: SmoothScrollContextValue = {
     });
   },
   scrollToSection: (sectionId) => nativeScrollToSection(sectionId),
+  lockScroll: () => {},
+  unlockScroll: () => {},
   stop: () => {},
   start: () => {},
-  refresh: () => {
-    if (typeof window !== "undefined") {
-      ScrollTrigger.refresh();
-    }
-  },
+  refresh: () => {},
 };
 
 const SmoothScrollContext =
   createContext<SmoothScrollContextValue>(DEFAULT_CONTEXT);
 
 /**
- * Synchronizes Lenis smooth scrolling with GSAP's ticker and ScrollTrigger,
- * automatically stepping back to native scrolling on touch or reduced-motion devices.
+ * Provides Lenis smooth scrolling with reference-counted scroll locking,
+ * falling back to native scrolling on touch, low-tier, or reduced-motion devices.
  */
 export function SmoothScrollProvider({
   children,
@@ -87,6 +83,23 @@ export function SmoothScrollProvider({
   const { enableSmoothScroll, isReducedMotion } = useDeviceTier();
   const [lenisInstance, setLenisInstance] = useState<Lenis | null>(null);
   const lenisRef = useRef<Lenis | null>(null);
+  const anonymousLockCountRef = useRef(0);
+  const tokenLocksRef = useRef<Set<string>>(new Set());
+
+  const isScrollLocked = useCallback(
+    () => anonymousLockCountRef.current > 0 || tokenLocksRef.current.size > 0,
+    []
+  );
+
+  const syncLockState = useCallback(() => {
+    const activeLenis = lenisRef.current;
+    if (!activeLenis) return;
+    if (isScrollLocked()) {
+      activeLenis.stop();
+    } else {
+      activeLenis.start();
+    }
+  }, [isScrollLocked]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -114,36 +127,36 @@ export function SmoothScrollProvider({
     });
 
     lenisRef.current = lenis;
+    if (isScrollLocked()) {
+      lenis.stop();
+    }
     setLenisInstance(lenis);
 
-    const onLenisScroll = () => {
-      ScrollTrigger.update();
-    };
-    lenis.on("scroll", onLenisScroll);
-
-    const tick = (time: number) => {
-      lenis.raf(time * 1000);
-    };
-    gsap.ticker.add(tick);
-    gsap.ticker.lagSmoothing(500, 33);
-
     let cancelled = false;
-    const onLoad = () => ScrollTrigger.refresh();
+    let rafId = 0;
+
+    const raf = (time: number) => {
+      if (cancelled) return;
+      lenis.raf(time);
+      rafId = window.requestAnimationFrame(raf);
+    };
+    rafId = window.requestAnimationFrame(raf);
+
+    const onLoad = () => lenis.resize();
     window.addEventListener("load", onLoad);
 
     document.fonts?.ready
       ?.then(() => {
         if (!cancelled) {
-          ScrollTrigger.refresh();
+          lenis.resize();
         }
       })
       .catch(() => {});
 
     return () => {
       cancelled = true;
+      window.cancelAnimationFrame(rafId);
       window.removeEventListener("load", onLoad);
-      gsap.ticker.remove(tick);
-      lenis.off("scroll", onLenisScroll);
       lenis.destroy();
       if (lenisRef.current === lenis) {
         lenisRef.current = null;
@@ -155,7 +168,7 @@ export function SmoothScrollProvider({
         "lenis-stopped"
       );
     };
-  }, [enableSmoothScroll]);
+  }, [enableSmoothScroll, isScrollLocked]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -164,7 +177,6 @@ export function SmoothScrollProvider({
     }
     const rafId = window.requestAnimationFrame(() => {
       lenisRef.current?.resize();
-      ScrollTrigger.refresh();
     });
     return () => window.cancelAnimationFrame(rafId);
   }, [pathname]);
@@ -198,10 +210,10 @@ export function SmoothScrollProvider({
           ? document.getElementById(target.replace(/^#/, "")) ??
             document.querySelector<HTMLElement>(target)
           : target;
+
       if (!el) return;
 
-      const top =
-        el.getBoundingClientRect().top + window.scrollY + offset;
+      const top = el.getBoundingClientRect().top + window.scrollY + offset;
       window.scrollTo({
         top: Math.max(0, top),
         behavior: immediate ? "auto" : "smooth",
@@ -224,7 +236,7 @@ export function SmoothScrollProvider({
         if (lenisRef.current) {
           scrollTo(target, options);
         } else {
-          nativeScrollToSection(sectionId);
+          nativeScrollToSection(sectionId, options?.immediate);
         }
       }
       clearUrlHash();
@@ -232,18 +244,44 @@ export function SmoothScrollProvider({
     [scrollTo]
   );
 
+  const lockScroll = useCallback(
+    (token?: string) => {
+      if (token) {
+        tokenLocksRef.current.add(token);
+      } else {
+        anonymousLockCountRef.current += 1;
+      }
+      syncLockState();
+    },
+    [syncLockState]
+  );
+
+  const unlockScroll = useCallback(
+    (token?: string) => {
+      if (token) {
+        tokenLocksRef.current.delete(token);
+      } else {
+        anonymousLockCountRef.current = Math.max(
+          0,
+          anonymousLockCountRef.current - 1
+        );
+      }
+      syncLockState();
+    },
+    [syncLockState]
+  );
+
   const stop = useCallback(() => {
-    lenisRef.current?.stop();
-  }, []);
+    lockScroll();
+  }, [lockScroll]);
 
   const start = useCallback(() => {
-    lenisRef.current?.start();
-  }, []);
+    unlockScroll();
+  }, [unlockScroll]);
 
   const refresh = useCallback(() => {
     if (typeof window === "undefined") return;
     lenisRef.current?.resize();
-    ScrollTrigger.refresh();
   }, []);
 
   const value = useMemo<SmoothScrollContextValue>(
@@ -252,11 +290,22 @@ export function SmoothScrollProvider({
       isEnabled: Boolean(lenisInstance),
       scrollTo,
       scrollToSection,
+      lockScroll,
+      unlockScroll,
       stop,
       start,
       refresh,
     }),
-    [lenisInstance, scrollTo, scrollToSection, stop, start, refresh]
+    [
+      lenisInstance,
+      scrollTo,
+      scrollToSection,
+      lockScroll,
+      unlockScroll,
+      stop,
+      start,
+      refresh,
+    ]
   );
 
   return (

@@ -9,16 +9,18 @@ import MiseAuPoint from "@/components/MiseAuPoint";
 import MagneticButton from "@/components/motion/MagneticButton";
 import ScrollWordReveal from "@/components/motion/ScrollWordReveal";
 import { useDeviceTier } from "@/lib/deviceTier";
+import {
+  EASE,
+  EYEBROW_CLASS,
+  VIEWPORT,
+  getChapterDisplayNum,
+} from "@/lib/motionTokens";
+import { isModifiedClick } from "@/lib/sectionScroll";
 import type { HomeLocaleCopy } from "@/lib/homeCopy";
 import { FAQ_ITEMS, TIMELINE_STEPS } from "@/lib/studioExtraCopy";
 import type { Lang } from "@/components/LanguageProvider";
 import { cn } from "@/lib/cn";
 
-const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
-const VIEWPORT = { once: true, amount: 0.15 } as const;
-
-const EYEBROW_CLASS =
-  "font-mono text-[11px] md:text-xs desktop:text-[13px] uppercase tracking-eyebrow text-fg/70";
 const BODY_COPY_CLASS =
   "font-sans font-medium text-base md:text-[17px] leading-[1.58]";
 
@@ -40,8 +42,9 @@ function TimelineFaqSection({
     <>
       <section
         id="deroule"
-        className="scroll-mt-24 w-full max-w-site mx-auto px-5 md:px-14 py-24 md:py-[140px]"
+        className="scroll-mt-24 w-full sticker-band-paper"
       >
+        <div className="w-full max-w-site mx-auto px-5 md:px-14 py-24 md:py-[140px]">
         <motion.div
           initial={isReducedMotion ? { opacity: 1 } : { opacity: 0, y: 12 }}
           whileInView={{ opacity: 1, y: 0 }}
@@ -50,7 +53,7 @@ function TimelineFaqSection({
           className="w-full flex items-center justify-between mb-12 md:mb-16"
         >
           <span className={EYEBROW_CLASS}>{copy.timelineEyebrow}</span>
-          <span className={EYEBROW_CLASS}>(009)</span>
+          <span className={EYEBROW_CLASS}>{getChapterDisplayNum("deroule")}</span>
         </motion.div>
 
         <div className="flex flex-col lg:flex-row items-start gap-12 lg:gap-24">
@@ -85,6 +88,7 @@ function TimelineFaqSection({
                   href="/#contact"
                   variant="primary"
                   onClick={(e) => {
+                    if (isModifiedClick(e)) return;
                     e.preventDefault();
                     onNavigateSection("contact");
                   }}
@@ -105,12 +109,14 @@ function TimelineFaqSection({
             <Deroule etapes={TIMELINE_STEPS[lang]} />
           </div>
         </div>
+        </div>
       </section>
 
       <section
         id="faq"
-        className="scroll-mt-24 w-full max-w-site mx-auto px-5 md:px-14 py-24 md:py-[140px] border-t border-fg/[0.16]"
+        className="scroll-mt-24 w-full sticker-band-paper sticker-dashed-t"
       >
+        <div className="w-full max-w-site mx-auto px-5 md:px-14 py-24 md:py-[140px]">
         <motion.div
           initial={isReducedMotion ? { opacity: 1 } : { opacity: 0, y: 12 }}
           whileInView={{ opacity: 1, y: 0 }}
@@ -119,7 +125,7 @@ function TimelineFaqSection({
           className="w-full flex items-center justify-between mb-12 md:mb-16"
         >
           <span className={EYEBROW_CLASS}>{copy.faqEyebrow}</span>
-          <span className={EYEBROW_CLASS}>(010)</span>
+          <span className={EYEBROW_CLASS}>{getChapterDisplayNum("faq")}</span>
         </motion.div>
 
         <div className="flex flex-col lg:flex-row items-start gap-12 lg:gap-16">
@@ -144,6 +150,7 @@ function TimelineFaqSection({
                   href="/#contact"
                   variant="secondary"
                   onClick={(e) => {
+                    if (isModifiedClick(e)) return;
                     e.preventDefault();
                     onNavigateSection("contact");
                   }}
@@ -163,6 +170,7 @@ function TimelineFaqSection({
           <div className="flex-1 min-w-0 w-full">
             <FAQAccordion items={FAQ_ITEMS[lang]} />
           </div>
+        </div>
         </div>
       </section>
 

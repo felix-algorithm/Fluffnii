@@ -23,7 +23,7 @@ function cleanText(value: string | undefined, maxLen: number): string {
   return value.replace(/[\r\n]+/g, " ").trim().slice(0, maxLen);
 }
 
-export function parseOpenFlag(raw: string | undefined): boolean {
+function parseOpenFlag(raw: string | undefined): boolean {
   const normalized = cleanText(raw, 20).toLowerCase();
   if (!normalized) return true;
   if (OPEN_FLAGS.has(normalized)) return true;
